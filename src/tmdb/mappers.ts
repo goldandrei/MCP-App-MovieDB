@@ -22,11 +22,16 @@ export type TmdbMovieDetail = {
   genres?: Array<{ name: string }>;
   poster_path?: string | null;
   vote_average?: number | null;
+  imdb_id?: string | null;
   credits?: {
     cast?: Array<{ name: string; order?: number }>;
     crew?: Array<{ name: string; job?: string }>;
   };
 };
+
+export function imdbUrl(imdbId: string | null | undefined): string | undefined {
+  return imdbId ? `https://www.imdb.com/title/${imdbId}/` : undefined;
+}
 
 export function posterUrl(path: string | null | undefined, size: "w342" | "w500"): string | undefined {
   return path ? `${TMDB_IMAGE_BASE}/${size}${path}` : undefined;
@@ -74,5 +79,6 @@ export function toMovieDetail(raw: TmdbMovieDetail): MovieDetail {
     cast,
     overview: raw.overview ?? undefined,
     posterUrl: posterUrl(raw.poster_path, "w500"),
+    imdbUrl: imdbUrl(raw.imdb_id),
   };
 }

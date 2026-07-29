@@ -1,16 +1,43 @@
+import { useState } from "react";
 import "../index.css";
-import { useToolInfo } from "../helpers.js";
+import { useToolInfo, useCallTool } from "../helpers.js";
+import MovieDetailCard from "../components/MovieDetailCard.js";
 
 export default function MovieList() {
   const toolInfo = useToolInfo<"search-movies">();
+  const { callTool, isPending, data } = useCallTool("get-movie-details");
+  const [selectedTitle, setSelectedTitle] = useState<string | null>(null);
+
+  if (selectedTitle) {
+    const backToResults = () => setSelectedTitle(null);
+    if (isPending || !data) return <Status>Loading {selectedTitle}…</Status>;
+    if (data.isError) {
+      const message = data.content.find((item): item is { type: "text"; text: string } => item.type === "text")?.text
+        ?? "Something went wrong loading that movie.";
+      return (
+        <main className="movie-status-with-back">
+          <button type="button" className="back-button" onClick={backToResults}>← Back to results</button>
+          <p>{message}</p>
+        </main>
+      );
+    }
+    return <MovieDetailCard movie={data.structuredContent.movie} onBack={backToResults} />;
+  }
+
   if (!toolInfo.isSuccess) return <Status>Searching TMDb…</Status>;
   if (!toolInfo.output) return <Status>Something went wrong searching TMDb.</Status>;
   const movies = toolInfo.output.movies;
   if (movies.length === 0) return <Status>No movies matched those filters.</Status>;
+
+  const openDetail = (title: string) => {
+    setSelectedTitle(title);
+    callTool({ title });
+  };
+
   return (
     <main className="movie-list">
       {movies.map((movie, index) => (
-        <article className="movie-row" key={movie.id}>
+        <button type="button" className="movie-row" key={movie.id} onClick={() => openDetail(movie.title)}>
           <span className="rank">{index + 1}</span>
           {movie.posterUrl ? (
             <img className="poster" src={movie.posterUrl} alt={`${movie.title} poster`} />
@@ -25,7 +52,7 @@ export default function MovieList() {
             </p>
             {movie.overview && <p className="overview">{movie.overview}</p>}
           </div>
-        </article>
+        </button>
       ))}
     </main>
   );

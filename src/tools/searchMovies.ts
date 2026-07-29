@@ -23,7 +23,10 @@ export const searchMoviesTool = {
   view: {
     component: "movie-list",
     description: "Ranked list of movies matching the requested filters.",
-    csp: { resourceDomains: ["https://image.tmdb.org"] as string[] },
+    csp: {
+      resourceDomains: ["https://image.tmdb.org"] as string[],
+      redirectDomains: ["https://www.imdb.com"] as string[],
+    },
   },
 } as const;
 

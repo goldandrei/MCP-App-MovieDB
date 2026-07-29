@@ -21,6 +21,7 @@ export const movieDetailSchema = z.object({
   cast: z.array(z.string()).default([]),
   overview: z.string().optional(),
   posterUrl: z.string().url().optional(),
+  imdbUrl: z.string().url().optional(),
 });
 
 export const searchMoviesOutputSchema = { movies: z.array(movieSummarySchema) };

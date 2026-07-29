@@ -16,7 +16,10 @@ export const getMovieDetailsTool = {
   view: {
     component: "movie-detail",
     description: "Full detail card for one movie: poster, synopsis, cast, director, runtime, rating.",
-    csp: { resourceDomains: ["https://image.tmdb.org"] as string[] },
+    csp: {
+      resourceDomains: ["https://image.tmdb.org"] as string[],
+      redirectDomains: ["https://www.imdb.com"] as string[],
+    },
   },
 } as const;
 

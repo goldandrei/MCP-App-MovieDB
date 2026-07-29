@@ -85,3 +85,17 @@ test("toMovieDetail picks the director from crew and the top 5 cast by billing o
   assert.equal(detail.director, "David Fincher");
   assert.deepEqual(detail.cast, ["Edward Norton", "Brad Pitt", "Helena Bonham Carter", "Meat Loaf", "Jared Leto"]);
 });
+
+test("toMovieDetail builds an IMDb URL from imdb_id", () => {
+  const detail = toMovieDetail({
+    id: 550,
+    title: "Fight Club",
+    imdb_id: "tt0137523",
+  });
+  assert.equal(detail.imdbUrl, "https://www.imdb.com/title/tt0137523/");
+});
+
+test("toMovieDetail leaves imdbUrl undefined when imdb_id is missing", () => {
+  const detail = toMovieDetail({ id: 550, title: "Fight Club", imdb_id: null });
+  assert.equal(detail.imdbUrl, undefined);
+});

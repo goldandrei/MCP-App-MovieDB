@@ -22,6 +22,67 @@
   border: 1px solid #ddd;
   border-radius: 8px;
   padding: 0.5rem;
+  width: 100%;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.movie-row:hover {
+  border-color: #999;
+  background: #f7f7f7;
+}
+
+.poster-link, .title-link {
+  display: inline-block;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.title-link {
+  text-decoration: underline;
+  text-decoration-color: #ccc;
+}
+
+.title-link:hover {
+  text-decoration-color: currentColor;
+}
+
+.back-button {
+  align-self: flex-start;
+  border: none;
+  background: none;
+  font: inherit;
+  color: #555;
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+}
+
+.back-button:hover {
+  color: #222;
+}
+
+.movie-detail-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.movie-status-with-back {
+  display: flex;
+  flex-direction: column;
+  font-family: system-ui, sans-serif;
+}
+
+.movie-status-with-back p {
+  padding: 0 0.5rem;
+  color: #333;
 }
 
 .rank {
