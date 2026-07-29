@@ -1,31 +1,40 @@
 import "../index.css";
 import { useOpenExternal } from "skybridge/web";
 import { useToolInfo } from "../helpers.js";
+import { useAutoResize } from "../hooks/useAutoResize.js";
 import type { WatchProvider } from "../data/movie.js";
 
 export default function WatchProviders() {
   const toolInfo = useToolInfo<"where-to-watch">();
   const openExternal = useOpenExternal();
-  if (!toolInfo.isSuccess) return <Status>Checking streaming availability…</Status>;
-  if (!toolInfo.output) return <Status>Something went wrong checking streaming availability.</Status>;
-  const { watchInfo } = toolInfo.output;
-  const hasAnyOption = watchInfo.flatrate.length + watchInfo.rent.length + watchInfo.buy.length + watchInfo.free.length > 0;
+  const rootRef = useAutoResize<HTMLDivElement>();
 
-  return (
-    <main className="watch-providers">
-      <h2>{watchInfo.movieTitle || "Where to watch"} <span className="region-tag">{watchInfo.region}</span></h2>
-      {!hasAnyOption && <p className="overview">No streaming, rental, or purchase options found for this region.</p>}
-      <ProviderSection title="Stream" providers={watchInfo.flatrate} />
-      <ProviderSection title="Free" providers={watchInfo.free} />
-      <ProviderSection title="Rent" providers={watchInfo.rent} />
-      <ProviderSection title="Buy" providers={watchInfo.buy} />
-      {watchInfo.link && (
-        <button type="button" className="title-link watch-providers-more-link" onClick={() => openExternal(watchInfo.link!)}>
-          More options on TMDb ↗
-        </button>
-      )}
-    </main>
-  );
+  let content: React.ReactNode;
+  if (!toolInfo.isSuccess) {
+    content = <Status>Checking streaming availability…</Status>;
+  } else if (!toolInfo.output) {
+    content = <Status>Something went wrong checking streaming availability.</Status>;
+  } else {
+    const { watchInfo } = toolInfo.output;
+    const hasAnyOption = watchInfo.flatrate.length + watchInfo.rent.length + watchInfo.buy.length + watchInfo.free.length > 0;
+    content = (
+      <main className="watch-providers">
+        <h2>{watchInfo.movieTitle || "Where to watch"} <span className="region-tag">{watchInfo.region}</span></h2>
+        {!hasAnyOption && <p className="overview">No streaming, rental, or purchase options found for this region.</p>}
+        <ProviderSection title="Stream" providers={watchInfo.flatrate} />
+        <ProviderSection title="Free" providers={watchInfo.free} />
+        <ProviderSection title="Rent" providers={watchInfo.rent} />
+        <ProviderSection title="Buy" providers={watchInfo.buy} />
+        {watchInfo.link && (
+          <button type="button" className="title-link watch-providers-more-link" onClick={() => openExternal(watchInfo.link!)}>
+            More options on TMDb ↗
+          </button>
+        )}
+      </main>
+    );
+  }
+
+  return <div ref={rootRef}>{content}</div>;
 }
 
 function ProviderSection({ title, providers }: { title: string; providers: WatchProvider[] }) {

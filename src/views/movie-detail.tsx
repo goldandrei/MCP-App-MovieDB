@@ -1,12 +1,17 @@
 import "../index.css";
 import { useToolInfo } from "../helpers.js";
+import { useAutoResize } from "../hooks/useAutoResize.js";
 import MovieDetailCard from "../components/MovieDetailCard.js";
 
 export default function MovieDetail() {
   const toolInfo = useToolInfo<"get-movie-details">();
-  if (!toolInfo.isSuccess) return <Status>Looking up movie details…</Status>;
-  if (!toolInfo.output) return <Status>Something went wrong looking up that movie.</Status>;
-  return <MovieDetailCard movie={toolInfo.output.movie} />;
+  const rootRef = useAutoResize<HTMLDivElement>();
+  const content = !toolInfo.isSuccess
+    ? <Status>Looking up movie details…</Status>
+    : !toolInfo.output
+      ? <Status>Something went wrong looking up that movie.</Status>
+      : <MovieDetailCard movie={toolInfo.output.movie} />;
+  return <div ref={rootRef}>{content}</div>;
 }
 
 function Status({ children }: { children: React.ReactNode }) {
