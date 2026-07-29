@@ -19,6 +19,11 @@ test("newest and oldest map to release-date sorts", () => {
   assert.equal(buildDiscoverParams({ sortBy: "oldest", page: 1 }).sort_by, "primary_release_date.asc");
 });
 
+test("newest and oldest sorts inject a lighter vote-count floor, since a pure date sort has no quality signal of its own", () => {
+  assert.equal(buildDiscoverParams({ sortBy: "newest", page: 1 })["vote_count.gte"], "20");
+  assert.equal(buildDiscoverParams({ sortBy: "oldest", page: 1 })["vote_count.gte"], "20");
+});
+
 test("genre and person ids are included only when provided", () => {
   const withBoth = buildDiscoverParams({ sortBy: "popularity", page: 1, genreId: 27, personId: 1234 });
   assert.equal(withBoth.with_genres, "27");
@@ -38,4 +43,16 @@ test("min/max year map to a primary_release_date range", () => {
 test("page defaults to 1 when not given explicitly in the filters object", () => {
   const params = buildDiscoverParams({ sortBy: "popularity" });
   assert.equal(params.page, "1");
+});
+
+test("excludes unreleased/future movies by default: primary_release_date.lte caps to today when no maxYear is given", () => {
+  const today = new Date("2026-07-29T00:00:00Z");
+  const params = buildDiscoverParams({ sortBy: "newest", page: 1 }, today);
+  assert.equal(params["primary_release_date.lte"], "2026-07-29");
+});
+
+test("an explicit maxYear still takes precedence over today's date", () => {
+  const today = new Date("2026-07-29T00:00:00Z");
+  const params = buildDiscoverParams({ sortBy: "popularity", page: 1, maxYear: 1999 }, today);
+  assert.equal(params["primary_release_date.lte"], "1999-12-31");
 });
