@@ -1,0 +1,41 @@
+import { z } from "zod";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { getMovieDetailsOutputSchema } from "../data/movie.js";
+import { searchMovieByTitle, getMovieById } from "../tmdb/movies.js";
+
+export const getMovieDetailsTool = {
+  name: "get-movie-details",
+  description: "Look up full details (synopsis, cast, director, runtime) for one specific movie by title.",
+  inputSchema: {
+    title: z.string().min(1).describe("The movie title to look up."),
+  },
+  outputSchema: getMovieDetailsOutputSchema,
+  annotations: { title: "Get movie details", readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+  _meta: { "openai/toolInvocation/invoking": "Looking up movie details…", "openai/toolInvocation/invoked": "Movie details ready." },
+  view: {
+    component: "movie-detail",
+    description: "Full detail card for one movie: poster, synopsis, cast, director, runtime, rating.",
+    csp: { resourceDomains: ["https://image.tmdb.org"] as string[] },
+  },
+} as const;
+
+export async function handleGetMovieDetails(input: { title: string }) {
+  try {
+    const movieId = await searchMovieByTitle(input.title);
+    if (movieId === undefined) {
+      return { content: [{ type: "text" as const, text: `No movie found matching "${input.title}".` }], isError: true } satisfies CallToolResult;
+    }
+    const movie = await getMovieById(movieId);
+    if (!movie) {
+      return { content: [{ type: "text" as const, text: `Could not load details for "${input.title}".` }], isError: true } satisfies CallToolResult;
+    }
+    return {
+      structuredContent: { movie },
+      content: [{ type: "text" as const, text: `Loaded details for ${movie.title}.` }],
+      isError: false,
+    } satisfies CallToolResult;
+  } catch (error) {
+    console.error("get-movie-details failed", error);
+    return { content: [{ type: "text" as const, text: "Could not reach TMDb. Please try again." }], isError: true } satisfies CallToolResult;
+  }
+}
