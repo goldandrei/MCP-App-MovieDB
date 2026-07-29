@@ -1,0 +1,87 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { posterUrl, extractYear, roundRating, selectBestMatch, toMovieSummary, toMovieDetail } from "../src/tmdb/mappers.js";
+
+test("posterUrl builds a full image URL from a path", () => {
+  assert.equal(posterUrl("/abc.jpg", "w342"), "https://image.tmdb.org/t/p/w342/abc.jpg");
+});
+
+test("posterUrl returns undefined when there is no path", () => {
+  assert.equal(posterUrl(null, "w342"), undefined);
+  assert.equal(posterUrl(undefined, "w342"), undefined);
+});
+
+test("extractYear reads the year from a release date string", () => {
+  assert.equal(extractYear("1999-10-15"), "1999");
+});
+
+test("extractYear returns undefined for a missing release date", () => {
+  assert.equal(extractYear(null), undefined);
+  assert.equal(extractYear(undefined), undefined);
+});
+
+test("roundRating rounds to one decimal place", () => {
+  assert.equal(roundRating(8.443), 8.4);
+  assert.equal(roundRating(8.449999), 8.4);
+});
+
+test("roundRating returns undefined when there is no rating", () => {
+  assert.equal(roundRating(null), undefined);
+  assert.equal(roundRating(undefined), undefined);
+});
+
+test("selectBestMatch picks the candidate with the highest popularity", () => {
+  const results = [{ id: 1, popularity: 5 }, { id: 2, popularity: 42 }, { id: 3, popularity: 10 }];
+  assert.equal(selectBestMatch(results)?.id, 2);
+});
+
+test("selectBestMatch returns undefined for an empty list", () => {
+  assert.equal(selectBestMatch([]), undefined);
+});
+
+test("toMovieSummary maps a raw TMDb discover result into our view model", () => {
+  const summary = toMovieSummary({
+    id: 550,
+    title: "Fight Club",
+    release_date: "1999-10-15",
+    vote_average: 8.437,
+    genre_ids: [18, 53],
+    poster_path: "/poster.jpg",
+    overview: "A ticking-time-bomb insomniac...",
+  });
+  assert.deepEqual(summary, {
+    id: 550,
+    title: "Fight Club",
+    year: "1999",
+    rating: 8.4,
+    genres: ["Drama", "Thriller"],
+    posterUrl: "https://image.tmdb.org/t/p/w342/poster.jpg",
+    overview: "A ticking-time-bomb insomniac...",
+  });
+});
+
+test("toMovieDetail picks the director from crew and the top 5 cast by billing order", () => {
+  const detail = toMovieDetail({
+    id: 550,
+    title: "Fight Club",
+    release_date: "1999-10-15",
+    runtime: 139,
+    overview: "A ticking-time-bomb insomniac...",
+    genres: [{ name: "Drama" }],
+    poster_path: "/poster.jpg",
+    vote_average: 8.437,
+    credits: {
+      cast: [
+        { name: "Sixth Billed", order: 5 },
+        { name: "Brad Pitt", order: 1 },
+        { name: "Edward Norton", order: 0 },
+        { name: "Helena Bonham Carter", order: 2 },
+        { name: "Meat Loaf", order: 3 },
+        { name: "Jared Leto", order: 4 },
+      ],
+      crew: [{ name: "David Fincher", job: "Director" }, { name: "Someone Else", job: "Producer" }],
+    },
+  });
+  assert.equal(detail.director, "David Fincher");
+  assert.deepEqual(detail.cast, ["Edward Norton", "Brad Pitt", "Helena Bonham Carter", "Meat Loaf", "Jared Leto"]);
+});
