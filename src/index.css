@@ -35,6 +35,16 @@
   background: #f7f7f7;
 }
 
+.movie-row:disabled {
+  cursor: default;
+  color: #888;
+}
+
+.movie-row:disabled:hover {
+  border-color: #ddd;
+  background: none;
+}
+
 .poster-link, .title-link {
   display: inline-block;
   padding: 0;
