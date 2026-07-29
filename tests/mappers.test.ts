@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { posterUrl, extractYear, roundRating, selectBestMatch, toMovieSummary, toMovieDetail } from "../src/tmdb/mappers.js";
+import { posterUrl, extractYear, roundRating, selectBestMatch, selectTitleMatch, toMovieSummary, toMovieDetail } from "../src/tmdb/mappers.js";
 
 test("posterUrl builds a full image URL from a path", () => {
   assert.equal(posterUrl("/abc.jpg", "w342"), "https://image.tmdb.org/t/p/w342/abc.jpg");
@@ -37,6 +37,33 @@ test("selectBestMatch picks the candidate with the highest popularity", () => {
 
 test("selectBestMatch returns undefined for an empty list", () => {
   assert.equal(selectBestMatch([]), undefined);
+});
+
+test("selectTitleMatch prefers an exact title match over a more popular partial match (the 'Giant' bug)", () => {
+  const results = [
+    { id: 1, title: "Giant", popularity: 1.93 },
+    { id: 2, title: "Jack the Giant Slayer", popularity: 9.44 },
+    { id: 3, title: "The Iron Giant", popularity: 7.83 },
+  ];
+  assert.equal(selectTitleMatch(results, "Giant")?.id, 1);
+});
+
+test("selectTitleMatch matches case-insensitively and ignores surrounding whitespace", () => {
+  const results = [{ id: 1, title: "Giant", popularity: 1.93 }, { id: 2, title: "Jack the Giant Slayer", popularity: 9.44 }];
+  assert.equal(selectTitleMatch(results, "  giant  ")?.id, 1);
+});
+
+test("selectTitleMatch picks the more popular candidate among multiple exact title matches (e.g. a remake)", () => {
+  const results = [
+    { id: 1, title: "Giant", popularity: 5.3 },
+    { id: 2, title: "Giant", popularity: 1.93 },
+  ];
+  assert.equal(selectTitleMatch(results, "Giant")?.id, 1);
+});
+
+test("selectTitleMatch falls back to popularity-based selection when there is no exact match", () => {
+  const results = [{ id: 1, title: "Jack the Giant Slayer", popularity: 9.44 }, { id: 2, title: "The Iron Giant", popularity: 7.83 }];
+  assert.equal(selectTitleMatch(results, "Giant Movie")?.id, 1);
 });
 
 test("toMovieSummary maps a raw TMDb discover result into our view model", () => {

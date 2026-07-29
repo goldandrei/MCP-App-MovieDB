@@ -1,6 +1,6 @@
 import { tmdbGet } from "./client.js";
 import { buildDiscoverParams, type DiscoverFilters } from "./queryBuilder.js";
-import { selectBestMatch, toMovieSummary, toMovieDetail, type TmdbMovieSummary, type TmdbMovieDetail } from "./mappers.js";
+import { selectTitleMatch, toMovieSummary, toMovieDetail, type TmdbMovieSummary, type TmdbMovieDetail } from "./mappers.js";
 import type { MovieDetail, MovieSummary } from "../data/movie.js";
 
 export type DiscoverPage = { results: TmdbMovieSummary[]; total_pages: number };
@@ -38,7 +38,7 @@ export async function discoverMovies(filters: Omit<DiscoverFilters, "page">, lim
 
 export async function searchMovieByTitle(title: string): Promise<number | undefined> {
   const { results } = await tmdbGet<{ results: Array<{ id: number; title: string; popularity: number }> }>("/search/movie", { query: title });
-  return selectBestMatch(results)?.id;
+  return selectTitleMatch(results, title)?.id;
 }
 
 export async function getMovieById(id: number): Promise<MovieDetail | undefined> {

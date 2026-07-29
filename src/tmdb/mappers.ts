@@ -50,6 +50,19 @@ export function selectBestMatch<T extends { popularity: number }>(results: T[]):
   return results.reduce((best, candidate) => (candidate.popularity > best.popularity ? candidate : best));
 }
 
+/**
+ * Like {@link selectBestMatch}, but for title lookups: an exact (case/whitespace
+ * insensitive) title match is always preferred over a more popular partial match
+ * (e.g. searching "Giant" must not resolve to "Jack the Giant Slayer" just because
+ * it's more popular). Falls back to popularity-based selection when no exact match
+ * exists, and breaks ties among multiple exact matches (e.g. a remake) by popularity.
+ */
+export function selectTitleMatch<T extends { title: string; popularity: number }>(results: T[], query: string): T | undefined {
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const exactMatches = results.filter((candidate) => candidate.title.trim().toLocaleLowerCase() === normalizedQuery);
+  return exactMatches.length > 0 ? selectBestMatch(exactMatches) : selectBestMatch(results);
+}
+
 export function toMovieSummary(raw: TmdbMovieSummary): MovieSummary {
   return {
     id: raw.id,

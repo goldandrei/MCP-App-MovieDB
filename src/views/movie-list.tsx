@@ -6,11 +6,11 @@ import MovieDetailCard from "../components/MovieDetailCard.js";
 export default function MovieList() {
   const toolInfo = useToolInfo<"search-movies">();
   const { callTool, isPending, data } = useCallTool("get-movie-details");
-  const [selectedTitle, setSelectedTitle] = useState<string | null>(null);
+  const [selected, setSelected] = useState<{ id: number; title: string } | null>(null);
 
-  if (selectedTitle) {
-    const backToResults = () => setSelectedTitle(null);
-    if (isPending || !data) return <Status>Loading {selectedTitle}…</Status>;
+  if (selected) {
+    const backToResults = () => setSelected(null);
+    if (isPending || !data) return <Status>Loading {selected.title}…</Status>;
     if (data.isError) {
       const message = data.content.find((item): item is { type: "text"; text: string } => item.type === "text")?.text
         ?? "Something went wrong loading that movie.";
@@ -29,15 +29,15 @@ export default function MovieList() {
   const movies = toolInfo.output.movies;
   if (movies.length === 0) return <Status>No movies matched those filters.</Status>;
 
-  const openDetail = (title: string) => {
-    setSelectedTitle(title);
-    callTool({ title });
+  const openDetail = (movie: { id: number; title: string }) => {
+    setSelected(movie);
+    callTool({ movie_id: movie.id });
   };
 
   return (
     <main className="movie-list">
       {movies.map((movie, index) => (
-        <button type="button" className="movie-row" key={movie.id} onClick={() => openDetail(movie.title)}>
+        <button type="button" className="movie-row" key={movie.id} onClick={() => openDetail(movie)}>
           <span className="rank">{index + 1}</span>
           {movie.posterUrl ? (
             <img className="poster" src={movie.posterUrl} alt={`${movie.title} poster`} />
