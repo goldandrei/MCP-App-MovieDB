@@ -33,7 +33,6 @@ export const watchProviderSchema = z.object({
 export const watchProvidersSchema = z.object({
   movieTitle: z.string(),
   region: z.string(),
-  link: z.string().url().optional(),
   flatrate: z.array(watchProviderSchema).default([]),
   rent: z.array(watchProviderSchema).default([]),
   buy: z.array(watchProviderSchema).default([]),

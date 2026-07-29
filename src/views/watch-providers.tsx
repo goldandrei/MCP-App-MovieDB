@@ -6,7 +6,6 @@ import type { WatchProvider } from "../data/movie.js";
 
 export default function WatchProviders() {
   const toolInfo = useToolInfo<"where-to-watch">();
-  const openExternal = useOpenExternal();
   const rootRef = useAutoResize<HTMLDivElement>();
 
   let content: React.ReactNode;
@@ -25,11 +24,6 @@ export default function WatchProviders() {
         <ProviderSection title="Free" providers={watchInfo.free} />
         <ProviderSection title="Rent" providers={watchInfo.rent} />
         <ProviderSection title="Buy" providers={watchInfo.buy} />
-        {watchInfo.link && (
-          <button type="button" className="title-link watch-providers-more-link" onClick={() => openExternal(watchInfo.link!)}>
-            More options on TMDb ↗
-          </button>
-        )}
       </main>
     );
   }

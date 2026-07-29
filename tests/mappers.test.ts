@@ -153,10 +153,9 @@ test("providerSearchUrl returns undefined for an unmapped provider id", () => {
   assert.equal(providerSearchUrl(99999, "Fight Club"), undefined);
 });
 
-test("toWatchProviders maps rent/buy/flatrate/free arrays, the TMDb link, and a provider search link for known providers", () => {
+test("toWatchProviders maps rent/buy/flatrate/free arrays and a provider search link for known providers", () => {
   const result = toWatchProviders(
     {
-      link: "https://www.themoviedb.org/movie/550-fight-club/watch?locale=US",
       flatrate: [{ provider_id: 8, provider_name: "Netflix", logo_path: "/netflix.jpg" }],
       rent: [{ provider_id: 10, provider_name: "Amazon Video", logo_path: "/amazon.jpg" }],
       buy: [{ provider_id: 99999, provider_name: "Some Obscure Store", logo_path: null }],
@@ -167,7 +166,6 @@ test("toWatchProviders maps rent/buy/flatrate/free arrays, the TMDb link, and a 
   assert.deepEqual(result, {
     movieTitle: "Fight Club",
     region: "US",
-    link: "https://www.themoviedb.org/movie/550-fight-club/watch?locale=US",
     flatrate: [{ name: "Netflix", logoUrl: "https://image.tmdb.org/t/p/w45/netflix.jpg", searchUrl: "https://www.netflix.com/search?q=Fight%20Club" }],
     rent: [{ name: "Amazon Video", logoUrl: "https://image.tmdb.org/t/p/w45/amazon.jpg", searchUrl: "https://www.amazon.com/s?k=Fight%20Club&i=instant-video" }],
     buy: [{ name: "Some Obscure Store", logoUrl: undefined, searchUrl: undefined }],
@@ -175,12 +173,11 @@ test("toWatchProviders maps rent/buy/flatrate/free arrays, the TMDb link, and a 
   });
 });
 
-test("toWatchProviders returns all-empty categories with no link when the region has no data", () => {
+test("toWatchProviders returns all-empty categories when the region has no data", () => {
   const result = toWatchProviders(undefined, "Fight Club", "ZZ");
   assert.deepEqual(result, {
     movieTitle: "Fight Club",
     region: "ZZ",
-    link: undefined,
     flatrate: [],
     rent: [],
     buy: [],

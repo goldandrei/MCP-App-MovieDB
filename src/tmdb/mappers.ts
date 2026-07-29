@@ -87,7 +87,6 @@ export function toMovieSummary(raw: TmdbMovieSummary): MovieSummary {
 
 export type TmdbWatchProvider = { provider_id: number; provider_name: string; logo_path?: string | null };
 export type TmdbWatchProvidersRegion = {
-  link?: string;
   flatrate?: TmdbWatchProvider[];
   rent?: TmdbWatchProvider[];
   buy?: TmdbWatchProvider[];
@@ -123,7 +122,6 @@ export function toWatchProviders(raw: TmdbWatchProvidersRegion | undefined, movi
   return {
     movieTitle,
     region,
-    link: raw?.link,
     flatrate: mapProviders(raw?.flatrate, movieTitle),
     rent: mapProviders(raw?.rent, movieTitle),
     buy: mapProviders(raw?.buy, movieTitle),
