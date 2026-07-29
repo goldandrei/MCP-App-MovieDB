@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { posterUrl, extractYear, roundRating, selectBestMatch, selectTitleMatch, toMovieSummary, toMovieDetail } from "../src/tmdb/mappers.js";
+import { posterUrl, extractYear, roundRating, selectBestMatch, selectTitleMatch, toMovieSummary, toMovieDetail, isFutureRelease, toWatchProviders } from "../src/tmdb/mappers.js";
 
 test("posterUrl builds a full image URL from a path", () => {
   assert.equal(posterUrl("/abc.jpg", "w342"), "https://image.tmdb.org/t/p/w342/abc.jpg");
@@ -125,4 +125,55 @@ test("toMovieDetail builds an IMDb URL from imdb_id", () => {
 test("toMovieDetail leaves imdbUrl undefined when imdb_id is missing", () => {
   const detail = toMovieDetail({ id: 550, title: "Fight Club", imdb_id: null });
   assert.equal(detail.imdbUrl, undefined);
+});
+
+test("isFutureRelease is true for a release date after today", () => {
+  const today = new Date("2026-07-29T00:00:00Z");
+  assert.equal(isFutureRelease("2026-08-14", today), true);
+});
+
+test("isFutureRelease is false for a release date on or before today", () => {
+  const today = new Date("2026-07-29T00:00:00Z");
+  assert.equal(isFutureRelease("2026-07-29", today), false);
+  assert.equal(isFutureRelease("2016-12-09", today), false);
+});
+
+test("isFutureRelease is false when there is no release date", () => {
+  assert.equal(isFutureRelease(null), false);
+  assert.equal(isFutureRelease(undefined), false);
+});
+
+test("toWatchProviders maps rent/buy/flatrate/free arrays and the TMDb link", () => {
+  const result = toWatchProviders(
+    {
+      link: "https://www.themoviedb.org/movie/550-fight-club/watch?locale=US",
+      flatrate: [{ provider_name: "Netflix", logo_path: "/netflix.jpg" }],
+      rent: [{ provider_name: "Amazon Video", logo_path: "/amazon.jpg" }],
+      buy: [{ provider_name: "Apple TV Store", logo_path: null }],
+    },
+    "Fight Club",
+    "US",
+  );
+  assert.deepEqual(result, {
+    movieTitle: "Fight Club",
+    region: "US",
+    link: "https://www.themoviedb.org/movie/550-fight-club/watch?locale=US",
+    flatrate: [{ name: "Netflix", logoUrl: "https://image.tmdb.org/t/p/w45/netflix.jpg" }],
+    rent: [{ name: "Amazon Video", logoUrl: "https://image.tmdb.org/t/p/w45/amazon.jpg" }],
+    buy: [{ name: "Apple TV Store", logoUrl: undefined }],
+    free: [],
+  });
+});
+
+test("toWatchProviders returns all-empty categories with no link when the region has no data", () => {
+  const result = toWatchProviders(undefined, "Fight Club", "ZZ");
+  assert.deepEqual(result, {
+    movieTitle: "Fight Club",
+    region: "ZZ",
+    link: undefined,
+    flatrate: [],
+    rent: [],
+    buy: [],
+    free: [],
+  });
 });

@@ -1,5 +1,5 @@
 import { genreNamesFromIds } from "./genres.js";
-import type { MovieDetail, MovieSummary } from "../data/movie.js";
+import type { MovieDetail, MovieSummary, WatchProviders } from "../data/movie.js";
 
 const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p";
 
@@ -37,6 +37,16 @@ export function posterUrl(path: string | null | undefined, size: "w342" | "w500"
   return path ? `${TMDB_IMAGE_BASE}/${size}${path}` : undefined;
 }
 
+export function providerLogoUrl(path: string | null | undefined): string | undefined {
+  return path ? `${TMDB_IMAGE_BASE}/w45${path}` : undefined;
+}
+
+/** True only for a release date strictly after `today` — excludes both past and same-day releases. */
+export function isFutureRelease(releaseDate: string | null | undefined, today: Date = new Date()): boolean {
+  if (!releaseDate) return false;
+  return releaseDate > today.toISOString().slice(0, 10);
+}
+
 export function extractYear(releaseDate: string | null | undefined): string | undefined {
   return releaseDate && releaseDate.length >= 4 ? releaseDate.slice(0, 4) : undefined;
 }
@@ -72,6 +82,31 @@ export function toMovieSummary(raw: TmdbMovieSummary): MovieSummary {
     genres: genreNamesFromIds(raw.genre_ids ?? []),
     posterUrl: posterUrl(raw.poster_path, "w342"),
     overview: raw.overview ?? undefined,
+  };
+}
+
+export type TmdbWatchProvider = { provider_name: string; logo_path?: string | null };
+export type TmdbWatchProvidersRegion = {
+  link?: string;
+  flatrate?: TmdbWatchProvider[];
+  rent?: TmdbWatchProvider[];
+  buy?: TmdbWatchProvider[];
+  free?: TmdbWatchProvider[];
+};
+
+function mapProviders(providers: TmdbWatchProvider[] | undefined): WatchProviders["flatrate"] {
+  return (providers ?? []).map((provider) => ({ name: provider.provider_name, logoUrl: providerLogoUrl(provider.logo_path) }));
+}
+
+export function toWatchProviders(raw: TmdbWatchProvidersRegion | undefined, movieTitle: string, region: string): WatchProviders {
+  return {
+    movieTitle,
+    region,
+    link: raw?.link,
+    flatrate: mapProviders(raw?.flatrate),
+    rent: mapProviders(raw?.rent),
+    buy: mapProviders(raw?.buy),
+    free: mapProviders(raw?.free),
   };
 }
 

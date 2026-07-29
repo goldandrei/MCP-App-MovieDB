@@ -2,8 +2,10 @@ export {};
 
 declare module "skybridge/server" {
   interface ViewNameRegistry {
+    "browse-movies-list": true;
     "movie-detail": true;
     "movie-list": true;
     "similar-movie-list": true;
+    "watch-providers": true;
   }
 }

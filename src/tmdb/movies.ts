@@ -1,7 +1,10 @@
 import { tmdbGet } from "./client.js";
 import { buildDiscoverParams, type DiscoverFilters } from "./queryBuilder.js";
-import { selectTitleMatch, toMovieSummary, toMovieDetail, type TmdbMovieSummary, type TmdbMovieDetail } from "./mappers.js";
-import type { MovieDetail, MovieSummary } from "../data/movie.js";
+import {
+  selectTitleMatch, toMovieSummary, toMovieDetail, isFutureRelease, toWatchProviders,
+  type TmdbMovieSummary, type TmdbMovieDetail, type TmdbWatchProvidersRegion,
+} from "./mappers.js";
+import type { MovieDetail, MovieSummary, WatchProviders } from "../data/movie.js";
 
 export type DiscoverPage = { results: TmdbMovieSummary[]; total_pages: number };
 
@@ -22,17 +25,31 @@ export function accumulateDiscoverPage(
   return { collected: merged, done };
 }
 
-async function paginate(fetchPage: (page: number) => Promise<DiscoverPage>, limit: number): Promise<MovieSummary[]> {
-  let collected: TmdbMovieSummary[] = [];
+/**
+ * Drives the pagination loop off the *unfiltered* page (so a page that
+ * happens to filter down to nothing doesn't get misread as "TMDb is out of
+ * results"), while separately accumulating only the entries that pass
+ * `filter` for the final list. A filtered feed may end up returning fewer
+ * than `limit` if some fetched pages' entries mostly get filtered out —
+ * an acceptable trade-off over re-fetching further pages just to compensate.
+ */
+async function paginate(
+  fetchPage: (page: number) => Promise<DiscoverPage>,
+  limit: number,
+  filter: (raw: TmdbMovieSummary) => boolean = () => true,
+): Promise<MovieSummary[]> {
+  let rawCollected: TmdbMovieSummary[] = [];
+  let filteredCollected: TmdbMovieSummary[] = [];
   let page = 1;
   for (;;) {
     const data = await fetchPage(page);
-    const step = accumulateDiscoverPage(collected, page, data, limit);
-    collected = step.collected;
+    filteredCollected = [...filteredCollected, ...data.results.filter(filter)];
+    const step = accumulateDiscoverPage(rawCollected, page, data, limit);
+    rawCollected = step.collected;
     if (step.done) break;
     page += 1;
   }
-  return collected.slice(0, limit).map(toMovieSummary);
+  return filteredCollected.slice(0, limit).map(toMovieSummary);
 }
 
 export async function discoverMovies(filters: Omit<DiscoverFilters, "page">, limit: number): Promise<MovieSummary[]> {
@@ -41,6 +58,27 @@ export async function discoverMovies(filters: Omit<DiscoverFilters, "page">, lim
 
 export async function getSimilarMovies(movieId: number, limit: number): Promise<MovieSummary[]> {
   return paginate((page) => tmdbGet<DiscoverPage>(`/movie/${movieId}/recommendations`, { page: String(page) }), limit);
+}
+
+export async function getTrendingMovies(timeWindow: "day" | "week", limit: number): Promise<MovieSummary[]> {
+  return paginate((page) => tmdbGet<DiscoverPage>(`/trending/movie/${timeWindow}`, { page: String(page) }), limit);
+}
+
+export async function getNowPlayingMovies(region: string, limit: number): Promise<MovieSummary[]> {
+  return paginate((page) => tmdbGet<DiscoverPage>("/movie/now_playing", { region, page: String(page) }), limit);
+}
+
+export async function getUpcomingMovies(region: string, limit: number): Promise<MovieSummary[]> {
+  return paginate(
+    (page) => tmdbGet<DiscoverPage>("/movie/upcoming", { region, page: String(page) }),
+    limit,
+    (raw) => isFutureRelease(raw.release_date),
+  );
+}
+
+export async function getWatchProviders(movieId: number, movieTitle: string, region: string): Promise<WatchProviders> {
+  const data = await tmdbGet<{ results: Record<string, TmdbWatchProvidersRegion> }>(`/movie/${movieId}/watch/providers`);
+  return toWatchProviders(data.results[region], movieTitle, region);
 }
 
 export async function searchMovieByTitle(title: string): Promise<number | undefined> {

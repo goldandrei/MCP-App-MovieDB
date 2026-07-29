@@ -147,3 +147,61 @@
   font-size: 0.9rem;
   margin: 0.15rem 0;
 }
+
+.watch-providers {
+  font-family: system-ui, sans-serif;
+  padding: 0.5rem;
+}
+
+.watch-providers h2 {
+  margin: 0 0 0.5rem 0;
+}
+
+.region-tag {
+  font-size: 0.75rem;
+  font-weight: normal;
+  color: #666;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  padding: 0.05rem 0.35rem;
+  margin-left: 0.25rem;
+  vertical-align: middle;
+}
+
+.provider-section {
+  margin-bottom: 0.75rem;
+}
+
+.subsection-title {
+  margin: 0 0 0.35rem 0;
+  font-size: 0.9rem;
+  color: #444;
+}
+
+.provider-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.provider-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid #ddd;
+  border-radius: 999px;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.provider-logo {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.watch-providers-more-link {
+  display: inline-block;
+  margin-top: 0.5rem;
+}

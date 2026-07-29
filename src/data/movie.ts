@@ -24,8 +24,26 @@ export const movieDetailSchema = z.object({
   imdbUrl: z.string().url().optional(),
 });
 
+export const watchProviderSchema = z.object({
+  name: z.string(),
+  logoUrl: z.string().url().optional(),
+});
+
+export const watchProvidersSchema = z.object({
+  movieTitle: z.string(),
+  region: z.string(),
+  link: z.string().url().optional(),
+  flatrate: z.array(watchProviderSchema).default([]),
+  rent: z.array(watchProviderSchema).default([]),
+  buy: z.array(watchProviderSchema).default([]),
+  free: z.array(watchProviderSchema).default([]),
+});
+
 export const searchMoviesOutputSchema = { movies: z.array(movieSummarySchema) };
 export const getMovieDetailsOutputSchema = { movie: movieDetailSchema };
+export const whereToWatchOutputSchema = { watchInfo: watchProvidersSchema };
 
 export type MovieSummary = z.infer<typeof movieSummarySchema>;
 export type MovieDetail = z.infer<typeof movieDetailSchema>;
+export type WatchProvider = z.infer<typeof watchProviderSchema>;
+export type WatchProviders = z.infer<typeof watchProvidersSchema>;
