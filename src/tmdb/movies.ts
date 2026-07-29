@@ -22,18 +22,25 @@ export function accumulateDiscoverPage(
   return { collected: merged, done };
 }
 
-export async function discoverMovies(filters: Omit<DiscoverFilters, "page">, limit: number): Promise<MovieSummary[]> {
+async function paginate(fetchPage: (page: number) => Promise<DiscoverPage>, limit: number): Promise<MovieSummary[]> {
   let collected: TmdbMovieSummary[] = [];
   let page = 1;
   for (;;) {
-    const params = buildDiscoverParams({ ...filters, page });
-    const data = await tmdbGet<DiscoverPage>("/discover/movie", params);
+    const data = await fetchPage(page);
     const step = accumulateDiscoverPage(collected, page, data, limit);
     collected = step.collected;
     if (step.done) break;
     page += 1;
   }
   return collected.slice(0, limit).map(toMovieSummary);
+}
+
+export async function discoverMovies(filters: Omit<DiscoverFilters, "page">, limit: number): Promise<MovieSummary[]> {
+  return paginate((page) => tmdbGet<DiscoverPage>("/discover/movie", buildDiscoverParams({ ...filters, page })), limit);
+}
+
+export async function getSimilarMovies(movieId: number, limit: number): Promise<MovieSummary[]> {
+  return paginate((page) => tmdbGet<DiscoverPage>(`/movie/${movieId}/recommendations`, { page: String(page) }), limit);
 }
 
 export async function searchMovieByTitle(title: string): Promise<number | undefined> {

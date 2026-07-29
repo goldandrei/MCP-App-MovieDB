@@ -1,6 +1,7 @@
 import { McpServer } from "skybridge/server";
 import { searchMoviesTool, handleSearchMovies } from "./tools/searchMovies.js";
 import { getMovieDetailsTool, handleGetMovieDetails } from "./tools/getMovieDetails.js";
+import { similarMoviesTool, handleSimilarMovies } from "./tools/similarMovies.js";
 
 try { process.loadEnvFile(); } catch { /* Production environments inject variables directly. */ }
 
@@ -8,7 +9,8 @@ const server = new McpServer(
   { name: "imdb-mcp-app", version: "0.1.0" },
   { capabilities: {} },
 ).registerTool(searchMoviesTool, handleSearchMovies)
-  .registerTool(getMovieDetailsTool, handleGetMovieDetails);
+  .registerTool(getMovieDetailsTool, handleGetMovieDetails)
+  .registerTool(similarMoviesTool, handleSimilarMovies);
 
 export default await server.run();
 export type AppType = typeof server;

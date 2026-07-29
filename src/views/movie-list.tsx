@@ -5,7 +5,7 @@ import { useToolInfo, useCallTool } from "../helpers.js";
 import MovieDetailCard from "../components/MovieDetailCard.js";
 
 export default function MovieList() {
-  const toolInfo = useToolInfo<"search-movies">();
+  const toolInfo = useToolInfo<"search-movies" | "similar-movies">();
   const { callTool, isPending, data } = useCallTool("get-movie-details");
   const openExternal = useOpenExternal();
   const [selected, setSelected] = useState<{ id: number; title: string } | null>(null);
