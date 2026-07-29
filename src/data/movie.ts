@@ -1,0 +1,30 @@
+import { z } from "zod";
+
+export const movieSummarySchema = z.object({
+  id: z.number(),
+  title: z.string(),
+  year: z.string().optional(),
+  rating: z.number().optional(),
+  genres: z.array(z.string()).default([]),
+  posterUrl: z.string().url().optional(),
+  overview: z.string().optional(),
+});
+
+export const movieDetailSchema = z.object({
+  id: z.number(),
+  title: z.string(),
+  year: z.string().optional(),
+  rating: z.number().optional(),
+  runtimeMinutes: z.number().optional(),
+  genres: z.array(z.string()).default([]),
+  director: z.string().optional(),
+  cast: z.array(z.string()).default([]),
+  overview: z.string().optional(),
+  posterUrl: z.string().url().optional(),
+});
+
+export const searchMoviesOutputSchema = { movies: z.array(movieSummarySchema) };
+export const getMovieDetailsOutputSchema = { movie: movieDetailSchema };
+
+export type MovieSummary = z.infer<typeof movieSummarySchema>;
+export type MovieDetail = z.infer<typeof movieDetailSchema>;
