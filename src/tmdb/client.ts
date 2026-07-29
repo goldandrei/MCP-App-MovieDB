@@ -12,3 +12,13 @@ export async function tmdbGet<T>(path: string, params: Record<string, string> = 
   if (!response.ok) throw new Error(`TMDb request to ${path} failed (${response.status}).`);
   return response.json() as Promise<T>;
 }
+
+/**
+ * True when the given error indicates a TMDb configuration/auth problem
+ * (missing `TMDB_API_KEY` or a 401 from TMDb) rather than a transient
+ * network/timeout failure.
+ */
+export function isTmdbConfigurationError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  return error.message === "TMDB_API_KEY is not configured." || error.message.includes("failed (401)");
+}

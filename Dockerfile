@@ -47,6 +47,10 @@ COPY --from=build --chown=node:node /app/package.json ./package.json
 
 USER node
 
+# Skybridge listens on the `__PORT` env var (double underscore), defaulting to
+# 3000 if it's unset — not the more common `PORT` convention that platforms
+# like Cloud Run, Fly, and Heroku inject automatically. If you deploy this
+# image somewhere that injects a different `PORT`, set/map `__PORT` explicitly.
 EXPOSE 3000
 
 # Run the built server directly rather than via `npm start` / `skybridge start`.

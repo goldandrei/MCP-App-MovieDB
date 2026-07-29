@@ -4,6 +4,7 @@ import { useToolInfo } from "../helpers.js";
 export default function MovieList() {
   const toolInfo = useToolInfo<"search-movies">();
   if (!toolInfo.isSuccess) return <Status>Searching TMDb…</Status>;
+  if (!toolInfo.output) return <Status>Something went wrong searching TMDb.</Status>;
   const movies = toolInfo.output.movies;
   if (movies.length === 0) return <Status>No movies matched those filters.</Status>;
   return (

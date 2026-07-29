@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { getMovieDetailsOutputSchema } from "../data/movie.js";
 import { searchMovieByTitle, getMovieById } from "../tmdb/movies.js";
+import { isTmdbConfigurationError } from "../tmdb/client.js";
 
 export const getMovieDetailsTool = {
   name: "get-movie-details",
@@ -36,6 +37,9 @@ export async function handleGetMovieDetails(input: { title: string }) {
     } satisfies CallToolResult;
   } catch (error) {
     console.error("get-movie-details failed", error);
-    return { content: [{ type: "text" as const, text: "Could not reach TMDb. Please try again." }], isError: true } satisfies CallToolResult;
+    const text = isTmdbConfigurationError(error)
+      ? "This server isn't configured correctly (TMDb authentication failed). Please contact the server operator."
+      : "Could not reach TMDb. Please try again.";
+    return { content: [{ type: "text" as const, text }], isError: true } satisfies CallToolResult;
   }
 }

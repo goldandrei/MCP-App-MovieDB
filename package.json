@@ -9,6 +9,7 @@
     "dev:tunnel": "skybridge dev --tunnel",
     "build": "skybridge build",
     "test": "tsx --test tests/*.test.ts",
+    "typecheck:tests": "tsc -p tsconfig.tests.json",
     "start": "skybridge start",
     "deploy": "alpic deploy"
   },

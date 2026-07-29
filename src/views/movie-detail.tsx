@@ -4,6 +4,7 @@ import { useToolInfo } from "../helpers.js";
 export default function MovieDetail() {
   const toolInfo = useToolInfo<"get-movie-details">();
   if (!toolInfo.isSuccess) return <Status>Looking up movie details…</Status>;
+  if (!toolInfo.output) return <Status>Something went wrong looking up that movie.</Status>;
   const movie = toolInfo.output.movie;
   return (
     <main className="movie-detail">

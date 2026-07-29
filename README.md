@@ -12,9 +12,31 @@ An MCP server that answers natural-language movie questions ("top 10 popular hor
 
 - `npm run dev` — starts a local MCP server with hot reload, plus a devtools URL for invoking tools and previewing views.
 - `npm run dev:tunnel` — same as `dev`, plus a public tunnel URL (`{tunnel-url}/mcp`) you can add as a custom connector in Claude or ChatGPT to test before deploying.
-- `npm test` — runs the unit test suite (pure logic only; network-calling code is smoke-tested manually, see below).
+- `npm test` — runs the unit test suite. It covers pure logic only (query building, mapping, pagination decisions, schemas); code that calls the TMDb network directly is exercised manually against the live API instead of mocked.
+
+## Tools
+
+- **`search-movies`** — search and rank movies by popularity, rating, genre, person (actor or director), or release year range.
+  - `genre` (optional) — genre name, e.g. `"horror"`, `"comedy"`.
+  - `person` (optional) — actor or director name, e.g. `"Nicolas Cage"`.
+  - `sort_by` — `popularity` | `rating` | `newest` | `oldest` (default `popularity`).
+  - `min_year` / `max_year` (optional) — release-year range.
+  - `limit` — number of movies to return, 1–25 (default 10).
+- **`get-movie-details`** — look up full details (synopsis, cast, director, runtime, rating) for one specific movie.
+  - `title` — the movie title to look up.
 
 ## Deploy
 
 - `npm run build` — builds the production bundle (also what `alpic deploy` runs from the Dockerfile).
 - `npm run deploy` — deploys via Alpic. Requires `TMDB_API_KEY` to be set as an environment variable/secret in the deploy target.
+
+### Docker
+
+Build and run the server in a container:
+
+```
+docker build -t imdb-mcp-app .
+docker run --rm -p 3000:3000 --env-file .env imdb-mcp-app
+```
+
+The server listens on Skybridge's `__PORT` env var (default `3000`) — see the comment in `Dockerfile` if you're deploying to a platform that injects a different `PORT` variable.

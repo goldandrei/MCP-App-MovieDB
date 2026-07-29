@@ -3,14 +3,34 @@ import { buildDiscoverParams, type DiscoverFilters } from "./queryBuilder.js";
 import { selectBestMatch, toMovieSummary, toMovieDetail, type TmdbMovieSummary, type TmdbMovieDetail } from "./mappers.js";
 import type { MovieDetail, MovieSummary } from "../data/movie.js";
 
+export type DiscoverPage = { results: TmdbMovieSummary[]; total_pages: number };
+
+/**
+ * Pure decision step for `discoverMovies`'s pagination loop: given what's been
+ * collected so far and the page that was just fetched, returns the merged
+ * accumulator plus whether the loop should stop (limit reached, `total_pages`
+ * exhausted, or the page came back empty).
+ */
+export function accumulateDiscoverPage(
+  collected: TmdbMovieSummary[],
+  page: number,
+  data: DiscoverPage,
+  limit: number,
+): { collected: TmdbMovieSummary[]; done: boolean } {
+  const merged = [...collected, ...data.results];
+  const done = merged.length >= limit || page >= data.total_pages || data.results.length === 0;
+  return { collected: merged, done };
+}
+
 export async function discoverMovies(filters: Omit<DiscoverFilters, "page">, limit: number): Promise<MovieSummary[]> {
-  const collected: TmdbMovieSummary[] = [];
+  let collected: TmdbMovieSummary[] = [];
   let page = 1;
-  while (collected.length < limit) {
+  for (;;) {
     const params = buildDiscoverParams({ ...filters, page });
-    const data = await tmdbGet<{ results: TmdbMovieSummary[]; total_pages: number }>("/discover/movie", params);
-    collected.push(...data.results);
-    if (page >= data.total_pages || data.results.length === 0) break;
+    const data = await tmdbGet<DiscoverPage>("/discover/movie", params);
+    const step = accumulateDiscoverPage(collected, page, data, limit);
+    collected = step.collected;
+    if (step.done) break;
     page += 1;
   }
   return collected.slice(0, limit).map(toMovieSummary);

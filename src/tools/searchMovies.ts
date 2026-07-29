@@ -4,6 +4,7 @@ import { searchMoviesOutputSchema } from "../data/movie.js";
 import { resolveGenreId, listGenreNames } from "../tmdb/genres.js";
 import { resolvePersonId } from "../tmdb/people.js";
 import { discoverMovies } from "../tmdb/movies.js";
+import { isTmdbConfigurationError } from "../tmdb/client.js";
 
 export const searchMoviesTool = {
   name: "search-movies",
@@ -62,6 +63,9 @@ export async function handleSearchMovies(input: SearchMoviesInput) {
     } satisfies CallToolResult;
   } catch (error) {
     console.error("search-movies failed", error);
-    return { content: [{ type: "text" as const, text: "Could not reach TMDb. Please try again." }], isError: true } satisfies CallToolResult;
+    const text = isTmdbConfigurationError(error)
+      ? "This server isn't configured correctly (TMDb authentication failed). Please contact the server operator."
+      : "Could not reach TMDb. Please try again.";
+    return { content: [{ type: "text" as const, text }], isError: true } satisfies CallToolResult;
   }
 }
