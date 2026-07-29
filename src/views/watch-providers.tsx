@@ -29,17 +29,27 @@ export default function WatchProviders() {
 }
 
 function ProviderSection({ title, providers }: { title: string; providers: WatchProvider[] }) {
+  const openExternal = useOpenExternal();
   if (providers.length === 0) return null;
   return (
     <section className="provider-section">
       <h3 className="subsection-title">{title}</h3>
       <div className="provider-grid">
-        {providers.map((provider) => (
-          <span className="provider-chip" key={provider.name}>
-            {provider.logoUrl && <img src={provider.logoUrl} alt="" className="provider-logo" />}
-            {provider.name}
-          </span>
-        ))}
+        {providers.map((provider) => {
+          const content = (
+            <>
+              {provider.logoUrl && <img src={provider.logoUrl} alt="" className="provider-logo" />}
+              {provider.name}
+            </>
+          );
+          return provider.searchUrl ? (
+            <button type="button" className="provider-chip provider-chip-link" key={provider.name} onClick={() => openExternal(provider.searchUrl!)}>
+              {content}
+            </button>
+          ) : (
+            <span className="provider-chip" key={provider.name}>{content}</span>
+          );
+        })}
       </div>
     </section>
   );

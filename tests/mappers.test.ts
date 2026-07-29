@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { posterUrl, extractYear, roundRating, selectBestMatch, selectTitleMatch, toMovieSummary, toMovieDetail, isFutureRelease, toWatchProviders } from "../src/tmdb/mappers.js";
+import { posterUrl, extractYear, roundRating, selectBestMatch, selectTitleMatch, toMovieSummary, toMovieDetail, isFutureRelease, toWatchProviders, providerSearchUrl } from "../src/tmdb/mappers.js";
 
 test("posterUrl builds a full image URL from a path", () => {
   assert.equal(posterUrl("/abc.jpg", "w342"), "https://image.tmdb.org/t/p/w342/abc.jpg");
@@ -143,13 +143,23 @@ test("isFutureRelease is false when there is no release date", () => {
   assert.equal(isFutureRelease(undefined), false);
 });
 
-test("toWatchProviders maps rent/buy/flatrate/free arrays and the TMDb link", () => {
+test("providerSearchUrl builds a search-page link for well-known mapped providers", () => {
+  assert.equal(providerSearchUrl(8, "Fight Club"), "https://www.netflix.com/search?q=Fight%20Club");
+  assert.equal(providerSearchUrl(10, "Fight Club"), "https://www.amazon.com/s?k=Fight%20Club&i=instant-video");
+  assert.equal(providerSearchUrl(2, "Fight Club"), "https://tv.apple.com/search?term=Fight%20Club");
+});
+
+test("providerSearchUrl returns undefined for an unmapped provider id", () => {
+  assert.equal(providerSearchUrl(99999, "Fight Club"), undefined);
+});
+
+test("toWatchProviders maps rent/buy/flatrate/free arrays, the TMDb link, and a provider search link for known providers", () => {
   const result = toWatchProviders(
     {
       link: "https://www.themoviedb.org/movie/550-fight-club/watch?locale=US",
-      flatrate: [{ provider_name: "Netflix", logo_path: "/netflix.jpg" }],
-      rent: [{ provider_name: "Amazon Video", logo_path: "/amazon.jpg" }],
-      buy: [{ provider_name: "Apple TV Store", logo_path: null }],
+      flatrate: [{ provider_id: 8, provider_name: "Netflix", logo_path: "/netflix.jpg" }],
+      rent: [{ provider_id: 10, provider_name: "Amazon Video", logo_path: "/amazon.jpg" }],
+      buy: [{ provider_id: 99999, provider_name: "Some Obscure Store", logo_path: null }],
     },
     "Fight Club",
     "US",
@@ -158,9 +168,9 @@ test("toWatchProviders maps rent/buy/flatrate/free arrays and the TMDb link", ()
     movieTitle: "Fight Club",
     region: "US",
     link: "https://www.themoviedb.org/movie/550-fight-club/watch?locale=US",
-    flatrate: [{ name: "Netflix", logoUrl: "https://image.tmdb.org/t/p/w45/netflix.jpg" }],
-    rent: [{ name: "Amazon Video", logoUrl: "https://image.tmdb.org/t/p/w45/amazon.jpg" }],
-    buy: [{ name: "Apple TV Store", logoUrl: undefined }],
+    flatrate: [{ name: "Netflix", logoUrl: "https://image.tmdb.org/t/p/w45/netflix.jpg", searchUrl: "https://www.netflix.com/search?q=Fight%20Club" }],
+    rent: [{ name: "Amazon Video", logoUrl: "https://image.tmdb.org/t/p/w45/amazon.jpg", searchUrl: "https://www.amazon.com/s?k=Fight%20Club&i=instant-video" }],
+    buy: [{ name: "Some Obscure Store", logoUrl: undefined, searchUrl: undefined }],
     free: [],
   });
 });

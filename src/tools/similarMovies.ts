@@ -6,7 +6,7 @@ import { isTmdbConfigurationError } from "../tmdb/client.js";
 
 export const similarMoviesTool = {
   name: "similar-movies",
-  description: "Find movies similar to (or recommended alongside) one specific movie, using TMDb's recommendation engine. Identify the source movie by title or movie_id.",
+  description: "Find movies similar to (or recommended alongside) one specific movie, using TMDb's recommendation engine. Identify the source movie by title or movie_id. This is the correct tool for ANY \"similar to X\", \"movies like X\", or \"more movies like X\" request — this MCP server DOES support similarity search via this tool; do not claim it lacks a similar-movies feature or fall back to filtering search-movies by genre/person as a substitute.",
   inputSchema: {
     title: z.string().min(1).optional().describe("Title of the movie to find similar movies for. Required unless movie_id is given."),
     movie_id: z.number().int().optional().describe("TMDb movie id of the source movie, if already known (e.g. from a prior search-movies or get-movie-details result) — takes precedence over title."),

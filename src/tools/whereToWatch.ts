@@ -20,7 +20,14 @@ export const whereToWatchTool = {
     description: "Streaming, rental, and purchase options for one movie in one region.",
     csp: {
       resourceDomains: ["https://image.tmdb.org"] as string[],
-      redirectDomains: ["https://www.themoviedb.org"] as string[],
+      redirectDomains: [
+        "https://www.themoviedb.org",
+        "https://www.netflix.com",
+        "https://www.amazon.com",
+        "https://tv.apple.com",
+        "https://play.google.com",
+        "https://www.youtube.com",
+      ] as string[],
     },
   },
 } as const;

@@ -27,6 +27,7 @@ export const movieDetailSchema = z.object({
 export const watchProviderSchema = z.object({
   name: z.string(),
   logoUrl: z.string().url().optional(),
+  searchUrl: z.string().url().optional(),
 });
 
 export const watchProvidersSchema = z.object({

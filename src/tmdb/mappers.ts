@@ -85,7 +85,7 @@ export function toMovieSummary(raw: TmdbMovieSummary): MovieSummary {
   };
 }
 
-export type TmdbWatchProvider = { provider_name: string; logo_path?: string | null };
+export type TmdbWatchProvider = { provider_id: number; provider_name: string; logo_path?: string | null };
 export type TmdbWatchProvidersRegion = {
   link?: string;
   flatrate?: TmdbWatchProvider[];
@@ -94,8 +94,29 @@ export type TmdbWatchProvidersRegion = {
   free?: TmdbWatchProvider[];
 };
 
-function mapProviders(providers: TmdbWatchProvider[] | undefined): WatchProviders["flatrate"] {
-  return (providers ?? []).map((provider) => ({ name: provider.provider_name, logoUrl: providerLogoUrl(provider.logo_path) }));
+// TMDb's watch/providers response never includes a per-provider deep link (only
+// a generic aggregator page for the whole region), so this maps TMDb's stable
+// provider_id (verified against real API responses) to that provider's own
+// search page for well-known services. Providers outside this small, verified
+// set are left without a link rather than guessing an unverified URL pattern.
+const PROVIDER_SEARCH_URL: Record<number, (title: string) => string> = {
+  8: (title) => `https://www.netflix.com/search?q=${encodeURIComponent(title)}`,
+  10: (title) => `https://www.amazon.com/s?k=${encodeURIComponent(title)}&i=instant-video`,
+  2: (title) => `https://tv.apple.com/search?term=${encodeURIComponent(title)}`,
+  3: (title) => `https://play.google.com/store/search?q=${encodeURIComponent(title)}&c=movies`,
+  192: (title) => `https://www.youtube.com/results?search_query=${encodeURIComponent(`${title} movie`)}`,
+};
+
+export function providerSearchUrl(providerId: number, movieTitle: string): string | undefined {
+  return PROVIDER_SEARCH_URL[providerId]?.(movieTitle);
+}
+
+function mapProviders(providers: TmdbWatchProvider[] | undefined, movieTitle: string): WatchProviders["flatrate"] {
+  return (providers ?? []).map((provider) => ({
+    name: provider.provider_name,
+    logoUrl: providerLogoUrl(provider.logo_path),
+    searchUrl: providerSearchUrl(provider.provider_id, movieTitle),
+  }));
 }
 
 export function toWatchProviders(raw: TmdbWatchProvidersRegion | undefined, movieTitle: string, region: string): WatchProviders {
@@ -103,10 +124,10 @@ export function toWatchProviders(raw: TmdbWatchProvidersRegion | undefined, movi
     movieTitle,
     region,
     link: raw?.link,
-    flatrate: mapProviders(raw?.flatrate),
-    rent: mapProviders(raw?.rent),
-    buy: mapProviders(raw?.buy),
-    free: mapProviders(raw?.free),
+    flatrate: mapProviders(raw?.flatrate, movieTitle),
+    rent: mapProviders(raw?.rent, movieTitle),
+    buy: mapProviders(raw?.buy, movieTitle),
+    free: mapProviders(raw?.free, movieTitle),
   };
 }
 

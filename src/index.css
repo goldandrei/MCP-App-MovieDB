@@ -201,6 +201,17 @@
   object-fit: cover;
 }
 
+.provider-chip-link {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.provider-chip-link:hover {
+  border-color: #999;
+  background: #f7f7f7;
+}
+
 .watch-providers-more-link {
   display: inline-block;
   margin-top: 0.5rem;
