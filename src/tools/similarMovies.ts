@@ -16,7 +16,7 @@ export const similarMoviesTool = {
   annotations: { title: "Find similar movies", readOnlyHint: true, destructiveHint: false, openWorldHint: true },
   _meta: { "openai/toolInvocation/invoking": "Finding similar movies…", "openai/toolInvocation/invoked": "Similar movies ready." },
   view: {
-    component: "movie-list",
+    component: "similar-movie-list",
     description: "Ranked list of movies similar to the requested movie.",
     csp: {
       resourceDomains: ["https://image.tmdb.org"] as string[],
