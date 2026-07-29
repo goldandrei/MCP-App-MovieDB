@@ -9,7 +9,8 @@ export const getMovieDetailsTool = {
   description: "Look up full details (synopsis, cast, director, runtime, rating, IMDb link) for exactly ONE already-identified movie by title. Use this for single-movie requests, or once you've pinned down the exact title (from search-movies results, conversation context, or your own knowledge). Do not use this for open-ended list requests — use search-movies for those instead.",
   inputSchema: {
     title: z.string().min(1).optional().describe("The movie title to look up. Required unless movie_id is given."),
-    movie_id: z.number().int().optional().describe("TMDb movie id, if already known (e.g. from a prior search-movies result) — takes precedence over title and avoids any title-matching ambiguity."),
+    year: z.number().int().optional().describe("Release year, to disambiguate when multiple movies share the exact same title (e.g. a same-titled sequel, remake, or reboot) — only used alongside title."),
+    movie_id: z.number().int().optional().describe("TMDb movie id, if already known (e.g. from a prior search-movies result) — takes precedence over title/year and avoids any title-matching ambiguity."),
   },
   outputSchema: getMovieDetailsOutputSchema,
   annotations: { title: "Get movie details", readOnlyHint: true, destructiveHint: false, openWorldHint: true },
@@ -24,14 +25,14 @@ export const getMovieDetailsTool = {
   },
 } as const;
 
-export async function handleGetMovieDetails(input: { title?: string; movie_id?: number }) {
+export async function handleGetMovieDetails(input: { title?: string; year?: number; movie_id?: number }) {
   try {
     let movieId = input.movie_id;
     if (movieId === undefined) {
       if (!input.title) {
         return { content: [{ type: "text" as const, text: "Either title or movie_id must be provided." }], isError: true } satisfies CallToolResult;
       }
-      movieId = await searchMovieByTitle(input.title);
+      movieId = await searchMovieByTitle(input.title, input.year);
       if (movieId === undefined) {
         return { content: [{ type: "text" as const, text: `No movie found matching "${input.title}".` }], isError: true } satisfies CallToolResult;
       }

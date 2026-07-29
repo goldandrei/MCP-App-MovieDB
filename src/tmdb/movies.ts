@@ -1,8 +1,8 @@
 import { tmdbGet } from "./client.js";
 import { buildDiscoverParams, type DiscoverFilters } from "./queryBuilder.js";
 import {
-  selectTitleMatch, toMovieSummary, toMovieDetail, isFutureRelease, toWatchProviders,
-  type TmdbMovieSummary, type TmdbMovieDetail, type TmdbWatchProvidersRegion,
+  selectTitleMatch, toMovieSummary, toMovieDetail, isFutureRelease, toWatchProviders, hasReleaseData, sortCollectionParts,
+  type TmdbMovieSummary, type TmdbMovieDetail, type TmdbWatchProvidersRegion, type CollectionSort,
 } from "./mappers.js";
 import type { MovieDetail, MovieSummary, WatchProviders } from "../data/movie.js";
 
@@ -81,12 +81,23 @@ export async function getWatchProviders(movieId: number, movieTitle: string, reg
   return toWatchProviders(data.results[region], movieTitle, region);
 }
 
-export async function searchMovieByTitle(title: string): Promise<number | undefined> {
-  const { results } = await tmdbGet<{ results: Array<{ id: number; title: string; popularity: number }> }>("/search/movie", { query: title });
-  return selectTitleMatch(results, title)?.id;
+export async function searchMovieByTitle(title: string, year?: number): Promise<number | undefined> {
+  const { results } = await tmdbGet<{ results: Array<{ id: number; title: string; popularity: number; release_date?: string | null }> }>("/search/movie", { query: title });
+  return selectTitleMatch(results, title, year)?.id;
 }
 
 export async function getMovieById(id: number): Promise<MovieDetail | undefined> {
   const raw = await tmdbGet<TmdbMovieDetail>(`/movie/${id}`, { append_to_response: "credits" });
   return raw ? toMovieDetail(raw) : undefined;
+}
+
+export async function findCollection(name: string): Promise<{ id: number; name: string } | undefined> {
+  const { results } = await tmdbGet<{ results: Array<{ id: number; name: string }> }>("/search/collection", { query: name });
+  return results[0];
+}
+
+export async function getCollectionMovies(collectionId: number, sortBy: CollectionSort, limit: number): Promise<MovieSummary[]> {
+  const data = await tmdbGet<{ parts: TmdbMovieSummary[] }>(`/collection/${collectionId}`);
+  const sorted = sortCollectionParts(data.parts.filter(hasReleaseData), sortBy);
+  return sorted.slice(0, limit).map(toMovieSummary);
 }

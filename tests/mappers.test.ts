@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { posterUrl, extractYear, roundRating, selectBestMatch, selectTitleMatch, toMovieSummary, toMovieDetail, isFutureRelease, toWatchProviders, providerSearchUrl } from "../src/tmdb/mappers.js";
+import { posterUrl, extractYear, roundRating, selectBestMatch, selectTitleMatch, toMovieSummary, toMovieDetail, isFutureRelease, toWatchProviders, providerSearchUrl, hasReleaseData, sortCollectionParts } from "../src/tmdb/mappers.js";
 
 test("posterUrl builds a full image URL from a path", () => {
   assert.equal(posterUrl("/abc.jpg", "w342"), "https://image.tmdb.org/t/p/w342/abc.jpg");
@@ -64,6 +64,22 @@ test("selectTitleMatch picks the more popular candidate among multiple exact tit
 test("selectTitleMatch falls back to popularity-based selection when there is no exact match", () => {
   const results = [{ id: 1, title: "Jack the Giant Slayer", popularity: 9.44 }, { id: 2, title: "The Iron Giant", popularity: 7.83 }];
   assert.equal(selectTitleMatch(results, "Giant Movie")?.id, 1);
+});
+
+test("selectTitleMatch with a year picks the exact-title match released that year, even if less popular than another same-titled entry", () => {
+  const results = [
+    { id: 1, title: "Highlander", popularity: 8.56, release_date: "1986-03-07" },
+    { id: 2, title: "Highlander", popularity: 2.36, release_date: "2099-01-01" },
+  ];
+  assert.equal(selectTitleMatch(results, "Highlander", 2099)?.id, 2);
+});
+
+test("selectTitleMatch ignores a year with no matching exact-title candidate and falls back to normal popularity selection", () => {
+  const results = [
+    { id: 1, title: "Highlander", popularity: 8.56, release_date: "1986-03-07" },
+    { id: 2, title: "Highlander", popularity: 2.36, release_date: "" },
+  ];
+  assert.equal(selectTitleMatch(results, "Highlander", 2099)?.id, 1);
 });
 
 test("toMovieSummary maps a raw TMDb discover result into our view model", () => {
@@ -183,4 +199,35 @@ test("toWatchProviders returns all-empty categories when the region has no data"
     buy: [],
     free: [],
   });
+});
+
+test("hasReleaseData is false for a placeholder collection entry with no release date", () => {
+  assert.equal(hasReleaseData({ release_date: "" }), false);
+  assert.equal(hasReleaseData({ release_date: null }), false);
+  assert.equal(hasReleaseData({ release_date: undefined }), false);
+});
+
+test("hasReleaseData is true for an entry with a real release date", () => {
+  assert.equal(hasReleaseData({ release_date: "1986-03-07" }), true);
+});
+
+test("sortCollectionParts sorts by rating descending, so the best entry in a franchise comes first", () => {
+  const parts = [
+    { id: 1, title: "Highlander", vote_average: 6.9, popularity: 8.56, release_date: "1986-03-07" },
+    { id: 2, title: "Highlander II", vote_average: 4.69, popularity: 3.03, release_date: "1991-01-13" },
+    { id: 3, title: "Highlander: Endgame", vote_average: 4.8, popularity: 2.94, release_date: "2000-09-01" },
+  ];
+  const sorted = sortCollectionParts(parts, "rating");
+  assert.deepEqual(sorted.map((p) => p.id), [1, 3, 2]);
+});
+
+test("sortCollectionParts sorts by popularity, newest, and oldest", () => {
+  const parts = [
+    { id: 1, title: "A", vote_average: 5, popularity: 1, release_date: "1990-01-01" },
+    { id: 2, title: "B", vote_average: 7, popularity: 3, release_date: "2000-01-01" },
+    { id: 3, title: "C", vote_average: 6, popularity: 2, release_date: "1980-01-01" },
+  ];
+  assert.deepEqual(sortCollectionParts(parts, "popularity").map((p) => p.id), [2, 3, 1]);
+  assert.deepEqual(sortCollectionParts(parts, "newest").map((p) => p.id), [2, 1, 3]);
+  assert.deepEqual(sortCollectionParts(parts, "oldest").map((p) => p.id), [3, 1, 2]);
 });

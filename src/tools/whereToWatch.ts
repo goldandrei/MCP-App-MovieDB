@@ -9,7 +9,8 @@ export const whereToWatchTool = {
   description: "Find where to stream, rent, or buy one specific movie (e.g. Netflix, Amazon Video, Apple TV), for a given country. Identify the movie by title or movie_id.",
   inputSchema: {
     title: z.string().min(1).optional().describe("Title of the movie to look up. Required unless movie_id is given."),
-    movie_id: z.number().int().optional().describe("TMDb movie id, if already known — takes precedence over title and avoids title-matching ambiguity."),
+    year: z.number().int().optional().describe("Release year, to disambiguate when multiple movies share the exact same title (e.g. a same-titled sequel, remake, or reboot) — only used alongside title."),
+    movie_id: z.number().int().optional().describe("TMDb movie id, if already known — takes precedence over title/year and avoids title-matching ambiguity."),
     region: z.string().length(2).default("US").describe("ISO 3166-1 country code, e.g. 'US', 'GB', 'CA'."),
   },
   outputSchema: whereToWatchOutputSchema,
@@ -31,7 +32,7 @@ export const whereToWatchTool = {
   },
 } as const;
 
-export async function handleWhereToWatch(input: { title?: string; movie_id?: number; region: string }) {
+export async function handleWhereToWatch(input: { title?: string; year?: number; movie_id?: number; region: string }) {
   try {
     let movieId = input.movie_id;
     let movieTitle = input.title;
@@ -39,7 +40,7 @@ export async function handleWhereToWatch(input: { title?: string; movie_id?: num
       if (!input.title) {
         return { content: [{ type: "text" as const, text: "Either title or movie_id must be provided." }], isError: true } satisfies CallToolResult;
       }
-      movieId = await searchMovieByTitle(input.title);
+      movieId = await searchMovieByTitle(input.title, input.year);
       if (movieId === undefined) {
         return { content: [{ type: "text" as const, text: `No movie found matching "${input.title}".` }], isError: true } satisfies CallToolResult;
       }

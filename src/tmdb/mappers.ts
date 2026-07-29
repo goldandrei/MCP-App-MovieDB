@@ -47,6 +47,31 @@ export function isFutureRelease(releaseDate: string | null | undefined, today: D
   return releaseDate > today.toISOString().slice(0, 10);
 }
 
+/**
+ * Filters out placeholder entries TMDb collections sometimes include for an
+ * announced-but-unscheduled sequel/reboot (empty release_date, zero votes) —
+ * they'd otherwise show up as a nonsense zero-rated, year-less list entry.
+ */
+export function hasReleaseData(raw: { release_date?: string | null }): boolean {
+  return Boolean(raw.release_date);
+}
+
+export type CollectionSort = "popularity" | "rating" | "newest" | "oldest";
+
+/** Sorts a collection's movies client-side — TMDb returns a franchise's parts unsorted. */
+export function sortCollectionParts<T extends { vote_average?: number | null; popularity?: number | null; release_date?: string | null }>(
+  parts: T[],
+  sortBy: CollectionSort,
+): T[] {
+  const sorted = [...parts];
+  switch (sortBy) {
+    case "popularity": return sorted.sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
+    case "rating": return sorted.sort((a, b) => (b.vote_average ?? 0) - (a.vote_average ?? 0));
+    case "newest": return sorted.sort((a, b) => (b.release_date ?? "").localeCompare(a.release_date ?? ""));
+    case "oldest": return sorted.sort((a, b) => (a.release_date ?? "").localeCompare(b.release_date ?? ""));
+  }
+}
+
 export function extractYear(releaseDate: string | null | undefined): string | undefined {
   return releaseDate && releaseDate.length >= 4 ? releaseDate.slice(0, 4) : undefined;
 }
@@ -65,12 +90,24 @@ export function selectBestMatch<T extends { popularity: number }>(results: T[]):
  * insensitive) title match is always preferred over a more popular partial match
  * (e.g. searching "Giant" must not resolve to "Jack the Giant Slayer" just because
  * it's more popular). Falls back to popularity-based selection when no exact match
- * exists, and breaks ties among multiple exact matches (e.g. a remake) by popularity.
+ * exists, and breaks ties among multiple exact matches (e.g. a remake) by popularity —
+ * unless `year` is given and one of the exact matches was released that year, which
+ * takes priority over popularity (e.g. disambiguating "Highlander" 1986 from its
+ * lower-popularity sequels/reboots that share the exact same title).
  */
-export function selectTitleMatch<T extends { title: string; popularity: number }>(results: T[], query: string): T | undefined {
+export function selectTitleMatch<T extends { title: string; popularity: number; release_date?: string | null }>(
+  results: T[],
+  query: string,
+  year?: number,
+): T | undefined {
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const exactMatches = results.filter((candidate) => candidate.title.trim().toLocaleLowerCase() === normalizedQuery);
-  return exactMatches.length > 0 ? selectBestMatch(exactMatches) : selectBestMatch(results);
+  const pool = exactMatches.length > 0 ? exactMatches : results;
+  if (year !== undefined) {
+    const yearMatches = pool.filter((candidate) => candidate.release_date?.startsWith(String(year)));
+    if (yearMatches.length > 0) return selectBestMatch(yearMatches);
+  }
+  return selectBestMatch(pool);
 }
 
 export function toMovieSummary(raw: TmdbMovieSummary): MovieSummary {
