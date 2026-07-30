@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { posterUrl, extractYear, roundRating, selectBestMatch, selectTitleMatch, toMovieSummary, toMovieDetail, isFutureRelease, toWatchProviders, providerSearchUrl, hasReleaseData, sortCollectionParts } from "../src/tmdb/mappers.js";
+import { posterUrl, extractYear, roundRating, selectBestMatch, selectTitleMatch, toMovieSummary, toMovieDetail, toMovieSummaryFromDetail, dedupeById, isFutureRelease, toWatchProviders, providerSearchUrl, hasReleaseData, sortCollectionParts } from "../src/tmdb/mappers.js";
 
 test("posterUrl builds a full image URL from a path", () => {
   assert.equal(posterUrl("/abc.jpg", "w342"), "https://image.tmdb.org/t/p/w342/abc.jpg");
@@ -230,4 +230,43 @@ test("sortCollectionParts sorts by popularity, newest, and oldest", () => {
   assert.deepEqual(sortCollectionParts(parts, "popularity").map((p) => p.id), [2, 3, 1]);
   assert.deepEqual(sortCollectionParts(parts, "newest").map((p) => p.id), [2, 1, 3]);
   assert.deepEqual(sortCollectionParts(parts, "oldest").map((p) => p.id), [3, 1, 2]);
+});
+
+test("toMovieSummaryFromDetail projects a MovieDetail down to the MovieSummary shape, dropping detail-only fields", () => {
+  const summary = toMovieSummaryFromDetail({
+    id: 550,
+    title: "Fight Club",
+    year: "1999",
+    rating: 8.4,
+    runtimeMinutes: 139,
+    genres: ["Drama", "Thriller"],
+    director: "David Fincher",
+    cast: ["Edward Norton", "Brad Pitt"],
+    overview: "A ticking-time-bomb insomniac...",
+    posterUrl: "https://image.tmdb.org/t/p/w500/poster.jpg",
+    imdbUrl: "https://www.imdb.com/title/tt0137523/",
+  });
+  assert.deepEqual(summary, {
+    id: 550,
+    title: "Fight Club",
+    year: "1999",
+    rating: 8.4,
+    genres: ["Drama", "Thriller"],
+    posterUrl: "https://image.tmdb.org/t/p/w500/poster.jpg",
+    overview: "A ticking-time-bomb insomniac...",
+  });
+});
+
+test("toMovieSummaryFromDetail carries through undefined optional fields as-is", () => {
+  const summary = toMovieSummaryFromDetail({ id: 1, title: "No Frills", genres: [], cast: [] });
+  assert.deepEqual(summary, { id: 1, title: "No Frills", year: undefined, rating: undefined, genres: [], posterUrl: undefined, overview: undefined });
+});
+
+test("dedupeById keeps the first occurrence of each id and drops later duplicates", () => {
+  const items = [{ id: 1, title: "A" }, { id: 2, title: "B" }, { id: 1, title: "A duplicate, should be dropped" }];
+  assert.deepEqual(dedupeById(items), [{ id: 1, title: "A" }, { id: 2, title: "B" }]);
+});
+
+test("dedupeById returns an empty array unchanged", () => {
+  assert.deepEqual(dedupeById([]), []);
 });

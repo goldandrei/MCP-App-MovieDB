@@ -186,3 +186,27 @@ export function toMovieDetail(raw: TmdbMovieDetail): MovieDetail {
     imdbUrl: imdbUrl(raw.imdb_id),
   };
 }
+
+export function toMovieSummaryFromDetail(detail: MovieDetail): MovieSummary {
+  return {
+    id: detail.id,
+    title: detail.title,
+    year: detail.year,
+    rating: detail.rating,
+    genres: detail.genres,
+    posterUrl: detail.posterUrl,
+    overview: detail.overview,
+  };
+}
+
+/** Keeps the first occurrence of each `id`, preserving order — used to collapse duplicate entries in a shortlist. */
+export function dedupeById<T extends { id: number }>(items: T[]): T[] {
+  const seen = new Set<number>();
+  const result: T[] = [];
+  for (const item of items) {
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+    result.push(item);
+  }
+  return result;
+}
