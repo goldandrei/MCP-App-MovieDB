@@ -37,6 +37,8 @@ test("movieDetailSchema accepts a fully-populated detail record", () => {
     cast: ["Brad Pitt", "Edward Norton"],
     overview: "A ticking-time-bomb insomniac...",
     posterUrl: "https://image.tmdb.org/t/p/w500/poster.jpg",
+    imdbRating: 8.4,
+    metascore: 66,
   });
   assert.equal(result.success, true);
 });

@@ -126,6 +126,7 @@
 
 .meta {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
   color: #555;
   font-size: 0.9rem;

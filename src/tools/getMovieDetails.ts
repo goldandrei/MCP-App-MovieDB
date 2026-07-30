@@ -6,7 +6,7 @@ import { isTmdbConfigurationError } from "../tmdb/client.js";
 
 export const getMovieDetailsTool = {
   name: "get-movie-details",
-  description: "Look up full details (synopsis, cast, director, runtime, rating, IMDb link) for exactly ONE already-identified movie by title. Use this for single-movie requests, or once you've pinned down the exact title (from search-movies results, conversation context, or your own knowledge). Do not use this for open-ended list requests — use search-movies for those instead.",
+  description: "Look up full details (synopsis, cast, director, runtime, rating, IMDb link, and — when the server is configured with an OMDb API key — the real IMDb rating and Metacritic score) for exactly ONE already-identified movie by title. Use this for single-movie requests, or once you've pinned down the exact title (from search-movies results, conversation context, or your own knowledge). Do not use this for open-ended list requests — use search-movies for those instead.",
   inputSchema: {
     title: z.string().min(1).optional().describe("The movie title to look up. Required unless movie_id is given."),
     year: z.number().int().optional().describe("Release year, to disambiguate when multiple movies share the exact same title (e.g. a same-titled sequel, remake, or reboot) — only used alongside title."),
@@ -37,7 +37,7 @@ export async function handleGetMovieDetails(input: { title?: string; year?: numb
         return { content: [{ type: "text" as const, text: `No movie found matching "${input.title}".` }], isError: true } satisfies CallToolResult;
       }
     }
-    const movie = await getMovieById(movieId);
+    const movie = await getMovieById(movieId, true);
     if (!movie) {
       return { content: [{ type: "text" as const, text: `Could not load details for "${input.title ?? movieId}".` }], isError: true } satisfies CallToolResult;
     }

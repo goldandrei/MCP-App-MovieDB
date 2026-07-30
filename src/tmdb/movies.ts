@@ -88,9 +88,18 @@ export async function searchMovieByTitle(title: string, year?: number): Promise<
   return selectTitleMatch(results, title, year)?.id;
 }
 
-export async function getMovieById(id: number): Promise<MovieDetail | undefined> {
+/**
+ * `includeCriticScores` is opt-in (default false) rather than always-on:
+ * this function is shared by resolveShortlistEntry (fans out to up to 25
+ * movies per shortlist-movies call) and where-to-watch (only needs the
+ * title) — enriching every call with OMDb would burn through OMDb's
+ * free-tier quota for data those callers throw away. Only get-movie-details
+ * actually surfaces these fields, so only it opts in.
+ */
+export async function getMovieById(id: number, includeCriticScores = false): Promise<MovieDetail | undefined> {
   const raw = await tmdbGet<TmdbMovieDetail>(`/movie/${id}`, { append_to_response: "credits" });
   if (!raw) return undefined;
+  if (!includeCriticScores) return toMovieDetail(raw);
   const omdbData = await fetchOmdbData(raw.imdb_id);
   return { ...toMovieDetail(raw), ...toImdbScores(omdbData) };
 }

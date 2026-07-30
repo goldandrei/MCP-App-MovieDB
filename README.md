@@ -13,7 +13,7 @@ An MCP server that answers natural-language movie questions ("top 10 popular hor
 
 - `npm run dev` — starts a local MCP server with hot reload, plus a devtools URL for invoking tools and previewing views.
 - `npm run dev:tunnel` — same as `dev`, plus a public tunnel URL (`{tunnel-url}/mcp`) you can add as a custom connector in Claude or ChatGPT to test before deploying.
-- `npm test` — runs the unit test suite. It covers pure logic only (query building, mapping, pagination decisions, schemas); code that calls the TMDb network directly is exercised manually against the live API instead of mocked.
+- `npm test` — runs the unit test suite. It covers pure logic only (query building, mapping, pagination decisions, schemas); code that calls TMDb or OMDb directly is exercised manually against the live API instead of mocked.
 
 ## Tools
 
@@ -29,7 +29,7 @@ An MCP server that answers natural-language movie questions ("top 10 popular hor
 ## Deploy
 
 - `npm run build` — builds the production bundle (also what `alpic deploy` runs from the Dockerfile).
-- `npm run deploy` — deploys via Alpic. Requires `TMDB_API_KEY` to be set as an environment variable/secret in the deploy target.
+- `npm run deploy` — deploys via Alpic. Requires `TMDB_API_KEY` to be set as an environment variable/secret in the deploy target; `OMDB_API_KEY` is optional there too, same as local `.env`.
 
 ### Docker
 

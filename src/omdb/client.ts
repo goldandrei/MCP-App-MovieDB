@@ -4,6 +4,7 @@ export type OmdbResponse = {
   imdbRating?: string;
   Metascore?: string;
   Response: "True" | "False";
+  Error?: string;
 };
 
 /**
@@ -20,9 +21,16 @@ export async function fetchOmdbData(imdbId: string | null | undefined): Promise<
     url.searchParams.set("apikey", apiKey);
     url.searchParams.set("i", imdbId);
     const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
-    if (!response.ok) return undefined;
+    if (!response.ok) {
+      console.error(`OMDb request failed (${response.status}) for ${imdbId}`);
+      return undefined;
+    }
     const data = await response.json() as OmdbResponse;
-    return data.Response === "False" ? undefined : data;
+    if (data.Response === "False") {
+      console.error(`OMDb returned no data for ${imdbId}: ${data.Error ?? "unknown reason"}`);
+      return undefined;
+    }
+    return data;
   } catch (error) {
     console.error("OMDb request failed", error);
     return undefined;
