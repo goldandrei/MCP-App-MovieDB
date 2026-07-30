@@ -1,6 +1,11 @@
 import { classifyDeviceTokenStatus } from "./mappers.js";
 
 const TRAKT_BASE_URL = "https://api.trakt.tv";
+// Must match exactly what's registered in Trakt's OAuth app settings. The
+// device flow itself never uses a redirect, but Trakt's app-registration form
+// requires some value, and its generic /oauth/token endpoint (used here for
+// refresh) documents redirect_uri as a required body param.
+const TRAKT_REDIRECT_URI = "urn:ietf:wg:oauth:2.0:oob";
 
 export type TraktTokens = {
   accessToken: string;
@@ -95,7 +100,7 @@ export async function refreshTraktToken(refreshToken: string): Promise<TraktToke
     const response = await fetch(`${TRAKT_BASE_URL}/oauth/token`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh_token: refreshToken, client_id: clientId, client_secret: clientSecret, grant_type: "refresh_token" }),
+      body: JSON.stringify({ refresh_token: refreshToken, client_id: clientId, client_secret: clientSecret, grant_type: "refresh_token", redirect_uri: TRAKT_REDIRECT_URI }),
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) {

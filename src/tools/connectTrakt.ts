@@ -8,6 +8,7 @@ import {
 export const connectTraktTool = {
   name: "connect-trakt",
   description: "Link your Trakt.tv account so future features can know what you've already watched. Call this tool; the first time, you'll get a short code and a link to trakt.tv/activate — go there, enter the code, then call this tool again to finish connecting. If you're already connected, it just confirms that. Requires signing in.",
+  inputSchema: {},
   annotations: { title: "Connect Trakt account", readOnlyHint: false, destructiveHint: false, openWorldHint: true },
   _meta: { "openai/toolInvocation/invoking": "Checking Trakt connection…", "openai/toolInvocation/invoked": "Trakt status ready." },
 } as const;
@@ -26,7 +27,8 @@ export async function handleConnectTrakt(_input: Record<string, unknown>, extra:
   if (!isTraktIntegrationConfigured()) {
     return { content: [{ type: "text" as const, text: "Trakt integration isn't configured on this server. Please contact the server operator." }], isError: true } satisfies CallToolResult;
   }
-  const clerkUserId = extra.authInfo?.clientId;
+  const subject = extra.authInfo?.extra?.subject;
+  const clerkUserId = typeof subject === "string" && subject ? subject : undefined;
   if (!clerkUserId) {
     return { content: [{ type: "text" as const, text: "Could not determine your signed-in account. Please try signing in again." }], isError: true } satisfies CallToolResult;
   }

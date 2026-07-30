@@ -40,8 +40,19 @@ export async function clearPendingDeviceCode(clerkUserId: string): Promise<void>
 export async function getValidTraktAccessToken(clerkUserId: string): Promise<string | undefined> {
   const raw = await redisGet(tokenKey(clerkUserId));
   if (!raw) return undefined;
-  const tokens = JSON.parse(raw) as TraktTokens;
+  let tokens: TraktTokens;
+  try {
+    tokens = JSON.parse(raw) as TraktTokens;
+  } catch {
+    console.error(`Corrupted Trakt token data for ${clerkUserId}, clearing it`);
+    await redisDel(tokenKey(clerkUserId));
+    return undefined;
+  }
   if (!isTokenExpired(tokens.expiresAt)) return tokens.accessToken;
+  // Trakt refresh tokens are single-use: if storing the refreshed token below
+  // fails right after a successful refresh (or two refreshes race each
+  // other), the old token is already burned and the new one is lost, forcing
+  // the user to reconnect. Low-probability; no lock implemented for v1.
   const refreshed = await refreshTraktToken(tokens.refreshToken);
   if (!refreshed) return undefined;
   await storeTraktTokens(clerkUserId, refreshed);

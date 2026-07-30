@@ -11,6 +11,10 @@ import { buildClerkOAuthConfig } from "./auth/clerk.js";
 
 try { process.loadEnvFile(); } catch { /* Production environments inject variables directly. */ }
 
+// Performs OAuth discovery over the network at boot. A Clerk outage at
+// startup fails the whole server (all 7 existing tools included) — that's
+// intentional: silently swallowing the failure and dropping `oauth` would
+// un-gate connect-trakt instead of just failing loudly at startup.
 const oauth = await buildClerkOAuthConfig();
 
 const server = new McpServer(
