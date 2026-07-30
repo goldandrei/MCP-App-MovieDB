@@ -38,6 +38,20 @@ test("selectRottenTomatoesMatch returns undefined for an empty hit list", () => 
   assert.equal(selectRottenTomatoesMatch([], "Fight Club"), undefined);
 });
 
+test("selectRottenTomatoesMatch requires corroboration — a title that doesn't match and no year given returns undefined rather than guessing", () => {
+  const hits: RottenTomatoesHit[] = [
+    { title: "Some Loosely Related Movie", vanity: "some_loosely_related_movie", rtId: 42, type: "movie", releaseYear: 2010 },
+  ];
+  assert.equal(selectRottenTomatoesMatch(hits, "Fight Club"), undefined);
+});
+
+test("selectRottenTomatoesMatch accepts a year-only corroborated match within ±1 year when title doesn't match exactly", () => {
+  const hits: RottenTomatoesHit[] = [
+    { title: "Le Club de Combat", vanity: "le_club_de_combat", rtId: 43, type: "movie", releaseYear: 2000 },
+  ];
+  assert.equal(selectRottenTomatoesMatch(hits, "Fight Club", "1999")?.vanity, "le_club_de_combat");
+});
+
 test("toRottenTomatoesScores parses valid score strings", () => {
   const scores = toRottenTomatoesScores({ criticsScore: { score: "81" }, audienceScore: { score: "96" } });
   assert.deepEqual(scores, { tomatometerScore: 81, audienceScore: 96 });

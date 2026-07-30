@@ -13,7 +13,7 @@ An MCP server that answers natural-language movie questions ("top 10 popular hor
 
 - `npm run dev` — starts a local MCP server with hot reload, plus a devtools URL for invoking tools and previewing views.
 - `npm run dev:tunnel` — same as `dev`, plus a public tunnel URL (`{tunnel-url}/mcp`) you can add as a custom connector in Claude or ChatGPT to test before deploying.
-- `npm test` — runs the unit test suite. It covers pure logic only (query building, mapping, pagination decisions, schemas); code that calls TMDb or OMDb directly is exercised manually against the live API instead of mocked.
+- `npm test` — runs the unit test suite. It covers pure logic only (query building, mapping, pagination decisions, schemas); code that calls TMDb, OMDb, or Rotten Tomatoes directly is exercised manually against the live API instead of mocked.
 
 ## Tools
 
@@ -23,7 +23,7 @@ An MCP server that answers natural-language movie questions ("top 10 popular hor
   - `sort_by` — `popularity` | `rating` | `newest` | `oldest` (default `popularity`).
   - `min_year` / `max_year` (optional) — release-year range.
   - `limit` — number of movies to return, 1–25 (default 10).
-- **`get-movie-details`** — look up full details (synopsis, cast, director, runtime, rating, plus real IMDb rating/Metacritic score when `OMDB_API_KEY` is configured) for one specific movie.
+- **`get-movie-details`** — look up full details (synopsis, cast, director, runtime, rating, IMDb link, Rotten Tomatoes Tomatometer/audience score, plus real IMDb rating/Metacritic score when `OMDB_API_KEY` is configured) for one specific movie.
   - `title` — the movie title to look up.
 
 ## Deploy

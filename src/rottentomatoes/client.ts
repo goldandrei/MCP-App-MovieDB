@@ -4,7 +4,7 @@ export type RottenTomatoesHit = {
   title: string;
   vanity: string;
   rtId: number;
-  type: "movie" | "tv";
+  type: string;
   releaseYear?: number;
 };
 
@@ -13,6 +13,11 @@ export type RottenTomatoesRawData = {
   audienceScore?: { score?: string };
 };
 
+// These are Rotten Tomatoes' own public, search-only search-page credentials
+// (the same ones any browser loading rottentomatoes.com/search receives) —
+// not an operator secret. If RT rotates this key or renames the "content_rt"
+// index, every lookup will start failing (silently, via the normal
+// graceful-degradation path below) until this is updated in code.
 const ALGOLIA_APP_ID = "79FRDP12PN";
 const ALGOLIA_SEARCH_KEY = "175588f6e5f8319b27702e4cc4013561";
 const ALGOLIA_QUERY_URL = `https://${ALGOLIA_APP_ID}-dsn.algolia.net/1/indexes/content_rt/query`;
@@ -56,7 +61,7 @@ export async function fetchRottenTomatoesData(title: string, year: string | unde
   const vanity = await searchRottenTomatoesSlug(title, year);
   if (!vanity) return undefined;
   try {
-    const response = await fetch(`https://www.rottentomatoes.com/m/${vanity}`, {
+    const response = await fetch(`https://www.rottentomatoes.com/m/${encodeURIComponent(vanity)}`, {
       headers: { "User-Agent": USER_AGENT },
       signal: AbortSignal.timeout(10_000),
     });

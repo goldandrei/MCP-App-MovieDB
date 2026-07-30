@@ -14,11 +14,31 @@ export function selectRottenTomatoesMatch(hits: RottenTomatoesHit[], title: stri
   const normalizedTitle = title.trim().toLocaleLowerCase();
   const exactMatches = movies.filter((hit) => hit.title.trim().toLocaleLowerCase() === normalizedTitle);
   const pool = exactMatches.length > 0 ? exactMatches : movies;
-  if (year !== undefined) {
-    const yearMatch = pool.find((hit) => String(hit.releaseYear) === year);
-    if (yearMatch) return yearMatch;
-  }
-  return pool[0];
+  const best = (() => {
+    if (year !== undefined) {
+      const yearMatch = pool.find((hit) => String(hit.releaseYear) === year);
+      if (yearMatch) return yearMatch;
+    }
+    return pool[0];
+  })();
+  if (best === undefined || !isCorroborated(best, normalizedTitle, year)) return undefined;
+  return best;
+}
+
+/**
+ * Final corroboration gate: RT has no shared id with our TMDb-resolved movie
+ * (unlike OMDb's exact imdb_id lookup), so an uncorroborated "best" candidate
+ * from the selection logic above could still be a different film entirely.
+ * Accept it only if its title matches exactly, or its release year is within
+ * ±1 of the requested year (to absorb festival-vs-wide-release date drift) —
+ * otherwise the score is omitted via the same graceful-degradation path used
+ * for every other RT failure mode.
+ */
+function isCorroborated(hit: RottenTomatoesHit, normalizedTitle: string, year?: string): boolean {
+  const titleMatches = hit.title.trim().toLocaleLowerCase() === normalizedTitle;
+  if (titleMatches) return true;
+  if (year === undefined || hit.releaseYear === undefined) return false;
+  return Math.abs(hit.releaseYear - Number(year)) <= 1;
 }
 
 function parseRtNumber(value: string | undefined): number | undefined {
