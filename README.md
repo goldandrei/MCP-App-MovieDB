@@ -6,7 +6,8 @@ An MCP server that answers natural-language movie questions ("top 10 popular hor
 
 1. Get a free TMDb API Read Access Token: https://www.themoviedb.org/settings/api
 2. Copy `.env.example` to `.env` and set `TMDB_API_KEY` to that token.
-3. `npm install`
+3. (Optional) Get a free OMDb API key at https://www.omdbapi.com/apikey.aspx and set `OMDB_API_KEY` in `.env` to add real IMDb rating and Metacritic score to `get-movie-details`. Leave it blank to skip.
+4. `npm install`
 
 ## Development
 
@@ -22,7 +23,7 @@ An MCP server that answers natural-language movie questions ("top 10 popular hor
   - `sort_by` — `popularity` | `rating` | `newest` | `oldest` (default `popularity`).
   - `min_year` / `max_year` (optional) — release-year range.
   - `limit` — number of movies to return, 1–25 (default 10).
-- **`get-movie-details`** — look up full details (synopsis, cast, director, runtime, rating) for one specific movie.
+- **`get-movie-details`** — look up full details (synopsis, cast, director, runtime, rating, plus real IMDb rating/Metacritic score when `OMDB_API_KEY` is configured) for one specific movie.
   - `title` — the movie title to look up.
 
 ## Deploy

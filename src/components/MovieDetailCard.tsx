@@ -41,7 +41,9 @@ export default function MovieDetailCard({ movie, onBack }: { movie: MovieDetail;
             {movie.year ? ` (${movie.year})` : ""}
           </h2>
           <p className="meta">
-            {movie.rating !== undefined && <span>⭐ {movie.rating}</span>}
+            {movie.rating !== undefined && <span>TMDb ⭐ {movie.rating}</span>}
+            {movie.imdbRating !== undefined && <span>IMDb ⭐ {movie.imdbRating}</span>}
+            {movie.metascore !== undefined && <span>Metacritic {movie.metascore}</span>}
             {movie.runtimeMinutes !== undefined && <span>{movie.runtimeMinutes} min</span>}
             {movie.genres.length > 0 && <span>{movie.genres.join(", ")}</span>}
           </p>

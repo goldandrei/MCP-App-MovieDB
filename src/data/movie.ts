@@ -15,6 +15,8 @@ export const movieDetailSchema = z.object({
   title: z.string(),
   year: z.string().optional(),
   rating: z.number().optional(),
+  imdbRating: z.number().optional(),
+  metascore: z.number().optional(),
   runtimeMinutes: z.number().optional(),
   genres: z.array(z.string()).default([]),
   director: z.string().optional(),

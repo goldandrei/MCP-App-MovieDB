@@ -4,6 +4,8 @@ import {
   selectTitleMatch, toMovieSummary, toMovieDetail, toMovieSummaryFromDetail, isFutureRelease, toWatchProviders, hasReleaseData, sortCollectionParts,
   type TmdbMovieSummary, type TmdbMovieDetail, type TmdbWatchProvidersRegion, type CollectionSort,
 } from "./mappers.js";
+import { fetchOmdbData } from "../omdb/client.js";
+import { toImdbScores } from "../omdb/mappers.js";
 import type { MovieDetail, MovieSummary, WatchProviders } from "../data/movie.js";
 
 export type DiscoverPage = { results: TmdbMovieSummary[]; total_pages: number };
@@ -88,7 +90,9 @@ export async function searchMovieByTitle(title: string, year?: number): Promise<
 
 export async function getMovieById(id: number): Promise<MovieDetail | undefined> {
   const raw = await tmdbGet<TmdbMovieDetail>(`/movie/${id}`, { append_to_response: "credits" });
-  return raw ? toMovieDetail(raw) : undefined;
+  if (!raw) return undefined;
+  const omdbData = await fetchOmdbData(raw.imdb_id);
+  return { ...toMovieDetail(raw), ...toImdbScores(omdbData) };
 }
 
 export async function findCollection(name: string): Promise<{ id: number; name: string } | undefined> {
