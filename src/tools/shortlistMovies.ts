@@ -37,10 +37,14 @@ export async function handleShortlistMovies(input: ShortlistMoviesInput) {
     const found = resolved.filter((movie): movie is NonNullable<typeof movie> => movie !== undefined);
     const movies = dedupeById(found);
     const droppedCount = input.movies.length - found.length;
+    const duplicateCount = found.length - movies.length;
+    const notes: string[] = [];
+    if (droppedCount > 0) notes.push(`${droppedCount} not found`);
+    if (duplicateCount > 0) notes.push(`${duplicateCount} duplicate${duplicateCount === 1 ? "" : "s"}`);
     const text = movies.length === 0
       ? "Could not find any of the requested movies."
-      : droppedCount > 0
-        ? `Added ${movies.length} of ${input.movies.length} movies to your shortlist — ${droppedCount} not found.`
+      : notes.length > 0
+        ? `Added ${movies.length} of ${input.movies.length} movies to your shortlist — ${notes.join(", ")}.`
         : `Added ${movies.length} movie${movies.length === 1 ? "" : "s"} to your shortlist.`;
     return {
       structuredContent: { movies },

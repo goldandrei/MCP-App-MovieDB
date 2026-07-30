@@ -1,4 +1,4 @@
-import { tmdbGet } from "./client.js";
+import { tmdbGet, isTmdbConfigurationError } from "./client.js";
 import { buildDiscoverParams, type DiscoverFilters } from "./queryBuilder.js";
 import {
   selectTitleMatch, toMovieSummary, toMovieDetail, toMovieSummaryFromDetail, isFutureRelease, toWatchProviders, hasReleaseData, sortCollectionParts,
@@ -107,16 +107,24 @@ export type ShortlistEntryInput = { movie_id?: number; title?: string; year?: nu
 /**
  * Resolves one shortlist entry to a full movie summary. Returns undefined
  * (rather than throwing) when the entry has neither a usable movie_id nor a
- * title, or when title/id resolution comes up empty — the caller is
- * responsible for treating that as "skip this one", not a fatal error.
+ * title, when title/id resolution comes up empty, or when TMDb itself fails
+ * for this one entry (e.g. a stale/invalid movie_id 404s) — the caller is
+ * responsible for treating that as "skip this one", not a fatal error. A
+ * genuine server-configuration error (missing/invalid TMDB_API_KEY) still
+ * propagates so it can surface to the operator.
  */
 export async function resolveShortlistEntry(entry: ShortlistEntryInput): Promise<MovieSummary | undefined> {
-  let movieId = entry.movie_id;
-  if (movieId === undefined) {
-    if (!entry.title) return undefined;
-    movieId = await searchMovieByTitle(entry.title, entry.year);
-    if (movieId === undefined) return undefined;
+  try {
+    let movieId = entry.movie_id;
+    if (movieId === undefined) {
+      if (!entry.title) return undefined;
+      movieId = await searchMovieByTitle(entry.title, entry.year);
+      if (movieId === undefined) return undefined;
+    }
+    const movie = await getMovieById(movieId);
+    return movie ? toMovieSummaryFromDetail(movie) : undefined;
+  } catch (error) {
+    if (isTmdbConfigurationError(error)) throw error;
+    return undefined;
   }
-  const movie = await getMovieById(movieId);
-  return movie ? toMovieSummaryFromDetail(movie) : undefined;
 }
