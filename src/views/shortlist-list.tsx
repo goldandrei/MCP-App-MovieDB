@@ -1,7 +1,7 @@
 import "../index.css";
 import { useToolInfo } from "../helpers.js";
 import { useAutoResize } from "../hooks/useAutoResize.js";
-import MovieRankedList from "../components/MovieRankedList.js";
+import ShortlistCard from "../components/ShortlistCard.js";
 
 export default function ShortlistList() {
   const toolInfo = useToolInfo<"shortlist-movies">();
@@ -10,7 +10,7 @@ export default function ShortlistList() {
     ? <Status>Building your shortlist…</Status>
     : !toolInfo.output
       ? <Status>Something went wrong building the shortlist.</Status>
-      : <MovieRankedList movies={toolInfo.output.movies} emptyMessage="Could not find any of the requested movies." />;
+      : <ShortlistCard initialMovies={toolInfo.output.movies} />;
   return <div ref={rootRef}>{content}</div>;
 }
 

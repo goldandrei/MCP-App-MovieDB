@@ -211,3 +211,79 @@
   border-color: #999;
   background: #f7f7f7;
 }
+
+.shortlist {
+  font-family: system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.5rem;
+}
+
+.shortlist-add {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.shortlist-add input {
+  flex: 1;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.shortlist-add button {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  background: #f7f7f7;
+  font: inherit;
+  cursor: pointer;
+}
+
+.shortlist-add button:disabled {
+  cursor: default;
+  color: #888;
+}
+
+.shortlist-add-error {
+  color: #b3261e;
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.shortlist-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.shortlist-row {
+  cursor: default;
+}
+
+.shortlist-row:hover {
+  border-color: #ddd;
+  background: none;
+}
+
+.remove-button {
+  align-self: flex-start;
+  border: none;
+  background: none;
+  font: inherit;
+  color: #888;
+  cursor: pointer;
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.remove-button:hover {
+  color: #b3261e;
+  background: #fdecea;
+}
