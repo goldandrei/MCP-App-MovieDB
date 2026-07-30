@@ -1,0 +1,57 @@
+import { z } from "zod";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { searchMoviesOutputSchema } from "../data/movie.js";
+import { resolveShortlistEntry } from "../tmdb/movies.js";
+import { dedupeById } from "../tmdb/mappers.js";
+import { isTmdbConfigurationError } from "../tmdb/client.js";
+
+export const shortlistMoviesTool = {
+  name: "shortlist-movies",
+  description: "Build an interactive shortlist card from a list of movies you've already identified (by title or movie_id), so multiple people in this chat can add or remove candidates directly on the card while deciding together what to watch. Gather the candidates yourself first (e.g. separate search-movies or similar-movies calls for each person's taste) and pass them all here to render as one shared, adjustable list. Not for a single ranked search result — search-movies already covers that.",
+  inputSchema: {
+    movies: z.array(z.object({
+      movie_id: z.number().int().optional().describe("TMDb movie id, if already known (e.g. from a prior search-movies/similar-movies/get-movie-details result) — takes precedence over title/year."),
+      title: z.string().min(1).optional().describe("Movie title, if movie_id isn't known yet. Required unless movie_id is given."),
+      year: z.number().int().optional().describe("Release year, to disambiguate when multiple movies share the exact same title — only used alongside title."),
+    })).min(1).max(25).describe("Movies to seed the shortlist with (max 25). Each entry needs either movie_id or title."),
+  },
+  outputSchema: searchMoviesOutputSchema,
+  annotations: { title: "Build a shortlist", readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+  _meta: { "openai/toolInvocation/invoking": "Building your shortlist…", "openai/toolInvocation/invoked": "Shortlist ready." },
+  view: {
+    component: "shortlist-list",
+    description: "Interactive shortlist card — add or remove candidates while deciding together.",
+    csp: {
+      resourceDomains: ["https://image.tmdb.org"] as string[],
+    },
+  },
+} as const;
+
+type ShortlistMoviesInput = {
+  movies: Array<{ movie_id?: number; title?: string; year?: number }>;
+};
+
+export async function handleShortlistMovies(input: ShortlistMoviesInput) {
+  try {
+    const resolved = await Promise.all(input.movies.map(resolveShortlistEntry));
+    const found = resolved.filter((movie): movie is NonNullable<typeof movie> => movie !== undefined);
+    const movies = dedupeById(found);
+    const droppedCount = input.movies.length - found.length;
+    const text = movies.length === 0
+      ? "Could not find any of the requested movies."
+      : droppedCount > 0
+        ? `Added ${movies.length} of ${input.movies.length} movies to your shortlist — ${droppedCount} not found.`
+        : `Added ${movies.length} movie${movies.length === 1 ? "" : "s"} to your shortlist.`;
+    return {
+      structuredContent: { movies },
+      content: [{ type: "text" as const, text }],
+      isError: false,
+    } satisfies CallToolResult;
+  } catch (error) {
+    console.error("shortlist-movies failed", error);
+    const text = isTmdbConfigurationError(error)
+      ? "This server isn't configured correctly (TMDb authentication failed). Please contact the server operator."
+      : "Could not reach TMDb. Please try again.";
+    return { content: [{ type: "text" as const, text }], isError: true } satisfies CallToolResult;
+  }
+}

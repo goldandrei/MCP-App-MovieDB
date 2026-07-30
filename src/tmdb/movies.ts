@@ -1,7 +1,7 @@
 import { tmdbGet } from "./client.js";
 import { buildDiscoverParams, type DiscoverFilters } from "./queryBuilder.js";
 import {
-  selectTitleMatch, toMovieSummary, toMovieDetail, isFutureRelease, toWatchProviders, hasReleaseData, sortCollectionParts,
+  selectTitleMatch, toMovieSummary, toMovieDetail, toMovieSummaryFromDetail, isFutureRelease, toWatchProviders, hasReleaseData, sortCollectionParts,
   type TmdbMovieSummary, type TmdbMovieDetail, type TmdbWatchProvidersRegion, type CollectionSort,
 } from "./mappers.js";
 import type { MovieDetail, MovieSummary, WatchProviders } from "../data/movie.js";
@@ -100,4 +100,23 @@ export async function getCollectionMovies(collectionId: number, sortBy: Collecti
   const data = await tmdbGet<{ parts: TmdbMovieSummary[] }>(`/collection/${collectionId}`);
   const sorted = sortCollectionParts(data.parts.filter(hasReleaseData), sortBy);
   return sorted.slice(0, limit).map(toMovieSummary);
+}
+
+export type ShortlistEntryInput = { movie_id?: number; title?: string; year?: number };
+
+/**
+ * Resolves one shortlist entry to a full movie summary. Returns undefined
+ * (rather than throwing) when the entry has neither a usable movie_id nor a
+ * title, or when title/id resolution comes up empty — the caller is
+ * responsible for treating that as "skip this one", not a fatal error.
+ */
+export async function resolveShortlistEntry(entry: ShortlistEntryInput): Promise<MovieSummary | undefined> {
+  let movieId = entry.movie_id;
+  if (movieId === undefined) {
+    if (!entry.title) return undefined;
+    movieId = await searchMovieByTitle(entry.title, entry.year);
+    if (movieId === undefined) return undefined;
+  }
+  const movie = await getMovieById(movieId);
+  return movie ? toMovieSummaryFromDetail(movie) : undefined;
 }

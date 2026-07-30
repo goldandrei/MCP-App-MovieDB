@@ -6,6 +6,7 @@ declare module "skybridge/server" {
     "movie-collection-list": true;
     "movie-detail": true;
     "movie-list": true;
+    "shortlist-list": true;
     "similar-movie-list": true;
     "watch-providers": true;
   }
