@@ -6,6 +6,10 @@ const TRAKT_BASE_URL = "https://api.trakt.tv";
 // requires some value, and its generic /oauth/token endpoint (used here for
 // refresh) documents redirect_uri as a required body param.
 const TRAKT_REDIRECT_URI = "urn:ietf:wg:oauth:2.0:oob";
+// Node's fetch sends no User-Agent by default; Trakt's Cloudflare front-end
+// blocks requests with none. This is plain, honest client identification —
+// not evasion — the same category of fix as the Rotten Tomatoes scraper's UA.
+const TRAKT_USER_AGENT = "imdb-mcp-app/0.1.0";
 
 export type TraktTokens = {
   accessToken: string;
@@ -50,7 +54,7 @@ export async function requestTraktDeviceCode(): Promise<DeviceCodeResponse> {
   const { clientId } = requireTraktCredentials();
   const response = await fetch(`${TRAKT_BASE_URL}/oauth/device/code`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "User-Agent": TRAKT_USER_AGENT },
     body: JSON.stringify({ client_id: clientId }),
     signal: AbortSignal.timeout(10_000),
   });
@@ -76,7 +80,7 @@ export async function pollTraktDeviceToken(deviceCode: string): Promise<DeviceTo
   try {
     const response = await fetch(`${TRAKT_BASE_URL}/oauth/device/token`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "User-Agent": TRAKT_USER_AGENT },
       body: JSON.stringify({ code: deviceCode, client_id: clientId, client_secret: clientSecret }),
       signal: AbortSignal.timeout(10_000),
     });
@@ -99,7 +103,7 @@ export async function refreshTraktToken(refreshToken: string): Promise<TraktToke
   try {
     const response = await fetch(`${TRAKT_BASE_URL}/oauth/token`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "User-Agent": TRAKT_USER_AGENT },
       body: JSON.stringify({ refresh_token: refreshToken, client_id: clientId, client_secret: clientSecret, grant_type: "refresh_token", redirect_uri: TRAKT_REDIRECT_URI }),
       signal: AbortSignal.timeout(10_000),
     });
