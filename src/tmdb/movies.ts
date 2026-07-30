@@ -1,11 +1,13 @@
 import { tmdbGet, isTmdbConfigurationError } from "./client.js";
 import { buildDiscoverParams, type DiscoverFilters } from "./queryBuilder.js";
 import {
-  selectTitleMatch, toMovieSummary, toMovieDetail, toMovieSummaryFromDetail, isFutureRelease, toWatchProviders, hasReleaseData, sortCollectionParts,
+  selectTitleMatch, toMovieSummary, toMovieDetail, toMovieSummaryFromDetail, extractYear, isFutureRelease, toWatchProviders, hasReleaseData, sortCollectionParts,
   type TmdbMovieSummary, type TmdbMovieDetail, type TmdbWatchProvidersRegion, type CollectionSort,
 } from "./mappers.js";
 import { fetchOmdbData } from "../omdb/client.js";
 import { toImdbScores } from "../omdb/mappers.js";
+import { fetchRottenTomatoesData } from "../rottentomatoes/client.js";
+import { toRottenTomatoesScores } from "../rottentomatoes/mappers.js";
 import type { MovieDetail, MovieSummary, WatchProviders } from "../data/movie.js";
 
 export type DiscoverPage = { results: TmdbMovieSummary[]; total_pages: number };
@@ -92,16 +94,22 @@ export async function searchMovieByTitle(title: string, year?: number): Promise<
  * `includeCriticScores` is opt-in (default false) rather than always-on:
  * this function is shared by resolveShortlistEntry (fans out to up to 25
  * movies per shortlist-movies call) and where-to-watch (only needs the
- * title) — enriching every call with OMDb would burn through OMDb's
- * free-tier quota for data those callers throw away. Only get-movie-details
- * actually surfaces these fields, so only it opts in.
+ * title) — enriching every call with OMDb/Rotten Tomatoes would burn
+ * through OMDb's free-tier quota and hammer Rotten Tomatoes for data those
+ * callers throw away. Only get-movie-details actually surfaces these
+ * fields, so only it opts in. OMDb and Rotten Tomatoes are fetched in
+ * parallel — both depend only on fields already on `raw` (imdb_id, title,
+ * release_date), with no dependency between the two calls.
  */
 export async function getMovieById(id: number, includeCriticScores = false): Promise<MovieDetail | undefined> {
   const raw = await tmdbGet<TmdbMovieDetail>(`/movie/${id}`, { append_to_response: "credits" });
   if (!raw) return undefined;
   if (!includeCriticScores) return toMovieDetail(raw);
-  const omdbData = await fetchOmdbData(raw.imdb_id);
-  return { ...toMovieDetail(raw), ...toImdbScores(omdbData) };
+  const [omdbData, rtData] = await Promise.all([
+    fetchOmdbData(raw.imdb_id),
+    fetchRottenTomatoesData(raw.title, extractYear(raw.release_date)),
+  ]);
+  return { ...toMovieDetail(raw), ...toImdbScores(omdbData), ...toRottenTomatoesScores(rtData) };
 }
 
 export async function findCollection(name: string): Promise<{ id: number; name: string } | undefined> {

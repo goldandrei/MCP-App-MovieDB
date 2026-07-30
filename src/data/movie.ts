@@ -17,6 +17,8 @@ export const movieDetailSchema = z.object({
   rating: z.number().optional(),
   imdbRating: z.number().optional(),
   metascore: z.number().optional(),
+  tomatometerScore: z.number().optional(),
+  audienceScore: z.number().optional(),
   runtimeMinutes: z.number().optional(),
   genres: z.array(z.string()).default([]),
   director: z.string().optional(),
