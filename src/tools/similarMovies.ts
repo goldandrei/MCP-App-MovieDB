@@ -15,6 +15,7 @@ export const similarMoviesTool = {
   },
   outputSchema: searchMoviesOutputSchema,
   annotations: { title: "Find similar movies", readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+  auth: { allowsAnonymous: true },
   _meta: { "openai/toolInvocation/invoking": "Finding similar movies…", "openai/toolInvocation/invoked": "Similar movies ready." },
   view: {
     component: "similar-movie-list",

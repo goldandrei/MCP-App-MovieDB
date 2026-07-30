@@ -17,6 +17,7 @@ export const shortlistMoviesTool = {
   },
   outputSchema: searchMoviesOutputSchema,
   annotations: { title: "Build a shortlist", readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+  auth: { allowsAnonymous: true },
   _meta: { "openai/toolInvocation/invoking": "Building your shortlist…", "openai/toolInvocation/invoked": "Shortlist ready." },
   view: {
     component: "shortlist-list",

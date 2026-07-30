@@ -14,6 +14,7 @@ export const getMovieDetailsTool = {
   },
   outputSchema: getMovieDetailsOutputSchema,
   annotations: { title: "Get movie details", readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+  auth: { allowsAnonymous: true },
   _meta: { "openai/toolInvocation/invoking": "Looking up movie details…", "openai/toolInvocation/invoked": "Movie details ready." },
   view: {
     component: "movie-detail",

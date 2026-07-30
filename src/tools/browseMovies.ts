@@ -15,6 +15,7 @@ export const browseMoviesTool = {
   },
   outputSchema: searchMoviesOutputSchema,
   annotations: { title: "Browse movie feeds", readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+  auth: { allowsAnonymous: true },
   _meta: { "openai/toolInvocation/invoking": "Browsing TMDb…", "openai/toolInvocation/invoked": "Movies ready." },
   view: {
     component: "browse-movies-list",

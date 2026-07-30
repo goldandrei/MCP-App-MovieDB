@@ -14,6 +14,7 @@ export const movieCollectionTool = {
   },
   outputSchema: searchMoviesOutputSchema,
   annotations: { title: "List a movie collection", readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+  auth: { allowsAnonymous: true },
   _meta: { "openai/toolInvocation/invoking": "Looking up the collection…", "openai/toolInvocation/invoked": "Collection ready." },
   view: {
     component: "movie-collection-list",

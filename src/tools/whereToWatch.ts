@@ -15,6 +15,7 @@ export const whereToWatchTool = {
   },
   outputSchema: whereToWatchOutputSchema,
   annotations: { title: "Find where to watch", readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+  auth: { allowsAnonymous: true },
   _meta: { "openai/toolInvocation/invoking": "Checking streaming availability…", "openai/toolInvocation/invoked": "Streaming info ready." },
   view: {
     component: "watch-providers",

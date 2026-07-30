@@ -19,6 +19,7 @@ export const searchMoviesTool = {
   },
   outputSchema: searchMoviesOutputSchema,
   annotations: { title: "Search movies", readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+  auth: { allowsAnonymous: true },
   _meta: { "openai/toolInvocation/invoking": "Searching TMDb…", "openai/toolInvocation/invoked": "Movie results ready." },
   view: {
     component: "movie-list",
