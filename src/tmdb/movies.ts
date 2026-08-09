@@ -4,6 +4,8 @@ import {
   selectTitleMatch, toMovieSummary, toMovieDetail, toMovieSummaryFromDetail, extractYear, isFutureRelease, toWatchProviders, hasReleaseData, sortCollectionParts,
   type TmdbMovieSummary, type TmdbMovieDetail, type TmdbWatchProvidersRegion, type CollectionSort,
 } from "./mappers.js";
+import { resolveGenreId, listGenreNames } from "./genres.js";
+import { resolvePersonId } from "./people.js";
 import { fetchOmdbData } from "../omdb/client.js";
 import { toImdbScores } from "../omdb/mappers.js";
 import { fetchRottenTomatoesData } from "../rottentomatoes/client.js";
@@ -58,6 +60,47 @@ async function paginate(
 
 export async function discoverMovies(filters: Omit<DiscoverFilters, "page">, limit: number): Promise<MovieSummary[]> {
   return paginate((page) => tmdbGet<DiscoverPage>("/discover/movie", buildDiscoverParams({ ...filters, page })), limit);
+}
+
+export type DiscoverCriteria = {
+  genre?: string;
+  person?: string;
+  sortBy: "popularity" | "rating" | "newest" | "oldest";
+  minYear?: number;
+  maxYear?: number;
+  limit: number;
+};
+
+export type DiscoverCriteriaResult =
+  | { ok: true; movies: MovieSummary[] }
+  | { ok: false; error: string };
+
+/**
+ * Shared genre/person-name resolution + discover call, used by both
+ * search-movies and shortlist-movies' criteria-based candidate gathering —
+ * a single source of truth so the two tools can't silently drift in how
+ * they interpret the same filter shape.
+ */
+export async function discoverMoviesByCriteria(criteria: DiscoverCriteria): Promise<DiscoverCriteriaResult> {
+  let genreId: number | undefined;
+  if (criteria.genre) {
+    genreId = resolveGenreId(criteria.genre);
+    if (genreId === undefined) {
+      return { ok: false, error: `Unknown genre "${criteria.genre}". Valid genres: ${listGenreNames().join(", ")}.` };
+    }
+  }
+  let personId: number | undefined;
+  if (criteria.person) {
+    personId = await resolvePersonId(criteria.person);
+    if (personId === undefined) {
+      return { ok: false, error: `No person found matching "${criteria.person}".` };
+    }
+  }
+  const movies = await discoverMovies(
+    { genreId, personId, sortBy: criteria.sortBy, minYear: criteria.minYear, maxYear: criteria.maxYear },
+    criteria.limit,
+  );
+  return { ok: true, movies };
 }
 
 export async function getSimilarMovies(movieId: number, limit: number): Promise<MovieSummary[]> {

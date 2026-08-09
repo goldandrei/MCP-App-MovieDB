@@ -1,9 +1,7 @@
 import { z } from "zod";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { searchMoviesOutputSchema } from "../data/movie.js";
-import { resolveGenreId, listGenreNames } from "../tmdb/genres.js";
-import { resolvePersonId } from "../tmdb/people.js";
-import { discoverMovies } from "../tmdb/movies.js";
+import { discoverMoviesByCriteria } from "../tmdb/movies.js";
 import { isTmdbConfigurationError } from "../tmdb/client.js";
 
 export const searchMoviesTool = {
@@ -42,24 +40,18 @@ type SearchMoviesInput = {
 
 export async function handleSearchMovies(input: SearchMoviesInput) {
   try {
-    let genreId: number | undefined;
-    if (input.genre) {
-      genreId = resolveGenreId(input.genre);
-      if (genreId === undefined) {
-        return { content: [{ type: "text" as const, text: `Unknown genre "${input.genre}". Valid genres: ${listGenreNames().join(", ")}.` }], isError: true } satisfies CallToolResult;
-      }
+    const result = await discoverMoviesByCriteria({
+      genre: input.genre,
+      person: input.person,
+      sortBy: input.sort_by,
+      minYear: input.min_year,
+      maxYear: input.max_year,
+      limit: input.limit,
+    });
+    if (!result.ok) {
+      return { content: [{ type: "text" as const, text: result.error }], isError: true } satisfies CallToolResult;
     }
-    let personId: number | undefined;
-    if (input.person) {
-      personId = await resolvePersonId(input.person);
-      if (personId === undefined) {
-        return { content: [{ type: "text" as const, text: `No person found matching "${input.person}".` }], isError: true } satisfies CallToolResult;
-      }
-    }
-    const movies = await discoverMovies(
-      { genreId, personId, sortBy: input.sort_by, minYear: input.min_year, maxYear: input.max_year },
-      input.limit,
-    );
+    const { movies } = result;
     return {
       structuredContent: { movies },
       content: [{ type: "text" as const, text: movies.length ? `Found ${movies.length} movie${movies.length === 1 ? "" : "s"}.` : "No movies matched those filters." }],
