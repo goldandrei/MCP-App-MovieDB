@@ -7,3 +7,5 @@ tsconfig.tsbuildinfo
 .env.*
 !.env.example
 .superpowers/
+.claude/
+docs/architecture.pdf
